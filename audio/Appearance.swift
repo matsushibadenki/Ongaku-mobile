@@ -164,10 +164,13 @@ struct AppBackground: View {
 
 struct HardwarePanel: View {
     var radius: CGFloat = Theme.cornerRadius
+    var gradientEnd: UnitPoint = .bottomTrailing
+
     var body: some View {
         let p = Theme.appearance.palette
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(Theme.isRealistic ? p.metal : LinearGradient(colors: [p.panel], startPoint: .top, endPoint: .bottom))
+            .fill(LinearGradient(colors: Theme.isRealistic ? [p.top, p.panel, p.bottom] : [p.panel],
+                                 startPoint: .topLeading, endPoint: gradientEnd))
             .overlay {
                 if Theme.isRealistic {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)

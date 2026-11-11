@@ -3,6 +3,162 @@
   "source_files_scanned": 168,
   "items": [
     {
+      "section": "iPhone Effects初回UIの待機時準備と401ms gap継続調査 — 2026-11-07",
+      "text": "- 🟢 [Done] 初回Effects訪問で実hosting controller・ネイティブGUIを生成する経路と、非表示中の更新を確認。診断の参照でlazy音声engineを生成しないガードを追加。約401ms gapの根因と断定しない。",
+      "statuses": [
+        "Done"
+      ],
+      "id": "538131d3c8810398b84e",
+      "code_candidates": [],
+      "references": [
+        "docs/quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md"
+      ],
+      "verification": "current_implementation_and_regression_scope_reviewed",
+      "line": 5,
+      "review": {
+        "report": "docs/quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md",
+        "scope": "Idle UI preparation, visibility notification gating, 16 scoped groups, UIKit retained-host audit and unsigned mobile build. Physical render-gap cause and full-app foreground comparison remain Pending.",
+        "code": [
+          {
+            "repository": "Ongaku",
+            "path": "audio/AudioPlayerViewModel.swift",
+            "symbol": "var canPrepareEffectsWhileIdle",
+            "line": 1874
+          },
+          {
+            "repository": "Ongaku",
+            "path": "audio/RetainedTabContent.swift",
+            "symbol": "func requestPrewarm",
+            "line": 42
+          },
+          {
+            "repository": "Ongaku",
+            "path": "audio/CoalescedViewUpdates.swift",
+            "symbol": "func setActive",
+            "line": 21
+          },
+          {
+            "repository": "Ongaku",
+            "path": "tests/EffectsIdlePolicyRegression.swift",
+            "symbol": "import Foundation",
+            "line": 2
+          }
+        ]
+      }
+    },
+    {
+      "section": "iPhone Effects初回UIの待機時準備と401ms gap継続調査 — 2026-11-07",
+      "text": "- 🟢 [Done] アクティブなNow Playingの停止待機時だけ750ms後に実Effectsページを準備。実行直前の再生・読込・復旧・権限状態を再確認し、遷移・状態変更・破棄で予約取消。非表示時の通知を抑制し、復帰時に一括更新。再生中に初訪問する場合は準備をスキップ。",
+      "statuses": [
+        "Done"
+      ],
+      "id": "6f6dfb79a445814dddac",
+      "code_candidates": [],
+      "references": [
+        "docs/quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md"
+      ],
+      "verification": "current_implementation_and_regression_scope_reviewed",
+      "line": 6,
+      "review": {
+        "report": "docs/quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md",
+        "scope": "Idle UI preparation, visibility notification gating, 16 scoped groups, UIKit retained-host audit and unsigned mobile build. Physical render-gap cause and full-app foreground comparison remain Pending.",
+        "code": [
+          {
+            "repository": "Ongaku",
+            "path": "audio/AudioPlayerViewModel.swift",
+            "symbol": "var canPrepareEffectsWhileIdle",
+            "line": 1874
+          },
+          {
+            "repository": "Ongaku",
+            "path": "audio/RetainedTabContent.swift",
+            "symbol": "func requestPrewarm",
+            "line": 42
+          },
+          {
+            "repository": "Ongaku",
+            "path": "audio/CoalescedViewUpdates.swift",
+            "symbol": "func setActive",
+            "line": 21
+          },
+          {
+            "repository": "Ongaku",
+            "path": "tests/EffectsIdlePolicyRegression.swift",
+            "symbol": "import Foundation",
+            "line": 2
+          }
+        ]
+      }
+    },
+    {
+      "section": "iPhone Effects初回UIの待機時準備と401ms gap継続調査 — 2026-11-07",
+      "text": "- 🟢 [Done] 待機条件・表示通知・preflight・ナビゲーションの16群、実UIKit保持タブの状態／遷移／取消試験とmobile Debug Simulatorビルドが成功。[検証と制限](quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md)を両アプリに保存。Mac音声処理は変更なし。",
+      "statuses": [
+        "Done"
+      ],
+      "id": "f8736c2c5db530168d44",
+      "code_candidates": [],
+      "references": [
+        "docs/quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md"
+      ],
+      "verification": "current_implementation_and_regression_scope_reviewed",
+      "line": 7,
+      "review": {
+        "report": "docs/quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md",
+        "scope": "Idle UI preparation, visibility notification gating, 16 scoped groups, UIKit retained-host audit and unsigned mobile build. Physical render-gap cause and full-app foreground comparison remain Pending.",
+        "code": [
+          {
+            "repository": "Ongaku",
+            "path": "audio/AudioPlayerViewModel.swift",
+            "symbol": "var canPrepareEffectsWhileIdle",
+            "line": 1874
+          },
+          {
+            "repository": "Ongaku",
+            "path": "audio/RetainedTabContent.swift",
+            "symbol": "func requestPrewarm",
+            "line": 42
+          },
+          {
+            "repository": "Ongaku",
+            "path": "audio/CoalescedViewUpdates.swift",
+            "symbol": "func setActive",
+            "line": 21
+          },
+          {
+            "repository": "Ongaku",
+            "path": "tests/EffectsIdlePolicyRegression.swift",
+            "symbol": "import Foundation",
+            "line": 2
+          }
+        ]
+      }
+    },
+    {
+      "section": "iPhone Effects初回UIの待機時準備と401ms gap継続調査 — 2026-11-07",
+      "text": "- ⭕️ [Pending] 実機内蔵スピーカーで待機準備前後・再生開始直後・初回／再表示・OFF/BASIC/Pro・停止再開を計測。System Traceのrender/UI/allocator/workerと出力波形で約401ms gapの原因・ノイズ解消を確認。未解決として維持。",
+      "statuses": [
+        "Pending"
+      ],
+      "id": "d9bac2803d815e3b8b08",
+      "code_candidates": [],
+      "references": [],
+      "verification": "tracked_unfinished",
+      "line": 8
+    },
+    {
+      "section": "iPhone Effects初回UIの待機時準備と401ms gap継続調査 — 2026-11-07",
+      "text": "- ⭕️ [Pending] 権限画面のないforeground実再生比較、初回レイアウト・ピークメモリ・保持コスト・狭幅／大画面・アクセシビリティを確認。今回の全画面比較は権限UI／タイムアウトで有効な結果がなく、改善率や無音切れを主張しない。",
+      "statuses": [
+        "Pending"
+      ],
+      "id": "1fce5ec355bb42d76de0",
+      "code_candidates": [],
+      "references": [],
+      "verification": "tracked_unfinished",
+      "line": 9
+    },
+    {
       "section": "Mac commit警告の追加保護とiPhone実機gapの切り分け — 2026-11-07",
       "text": "- 🟢 [Done] Mac背景マスクの明示的CATransactionを除き、geometryの暗黙アニメーションを個別無効化。maskの同一参照再設定と進捗スライダーの同一appearance再設定を回避。警告の発生元と断定せず、防御的変更として管理。",
       "statuses": [
@@ -14,7 +170,7 @@
         "docs/quality/COMMIT_WARNING_RENDER_GAP_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 5,
+      "line": 13,
       "review": {
         "report": "docs/quality/COMMIT_WARNING_RENDER_GAP_2026-11-07.md",
         "scope": "Defensive Mac layer/style mutation changes, 52 scoped regressions, iPhone timing and presentation tests, unsigned Debug builds and local idle startup. No established user CA-warning root or physical-iPhone noise resolution.",
@@ -60,7 +216,7 @@
         "docs/quality/COMMIT_WARNING_RENDER_GAP_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 6,
+      "line": 14,
       "review": {
         "report": "docs/quality/COMMIT_WARNING_RENDER_GAP_2026-11-07.md",
         "scope": "Defensive Mac layer/style mutation changes, 52 scoped regressions, iPhone timing and presentation tests, unsigned Debug builds and local idle startup. No established user CA-warning root or physical-iPhone noise resolution.",
@@ -106,7 +262,7 @@
         "docs/quality/COMMIT_WARNING_RENDER_GAP_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 7,
+      "line": 15,
       "review": {
         "report": "docs/quality/COMMIT_WARNING_RENDER_GAP_2026-11-07.md",
         "scope": "Defensive Mac layer/style mutation changes, 52 scoped regressions, iPhone timing and presentation tests, unsigned Debug builds and local idle startup. No established user CA-warning root or physical-iPhone noise resolution.",
@@ -150,7 +306,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 8
+      "line": 16
     },
     {
       "section": "Mac commit警告の追加保護とiPhone実機gapの切り分け — 2026-11-07",
@@ -162,7 +318,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 9
+      "line": 17
     },
     {
       "section": "iPhone描画の画像共有と全準備経路の取消境界 — 2026-11-07",
@@ -176,7 +332,7 @@
         "docs/quality/FULL_PREPARATION_CANCELLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 13,
+      "line": 21,
       "review": {
         "report": "docs/quality/FULL_PREPARATION_CANCELLATION_2026-11-07.md",
         "code": [
@@ -222,7 +378,7 @@
         "docs/quality/FULL_PREPARATION_CANCELLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 14,
+      "line": 22,
       "review": {
         "report": "docs/quality/FULL_PREPARATION_CANCELLATION_2026-11-07.md",
         "code": [
@@ -268,7 +424,7 @@
         "docs/quality/FULL_PREPARATION_CANCELLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 15,
+      "line": 23,
       "review": {
         "report": "docs/quality/FULL_PREPARATION_CANCELLATION_2026-11-07.md",
         "code": [
@@ -312,7 +468,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 16
+      "line": 24
     },
     {
       "section": "iPhone初回カード生成とSincキャンセル遅延 — 2026-11-07",
@@ -326,7 +482,7 @@
         "docs/quality/EFFECTS_MOUNT_CANCELLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 20,
+      "line": 28,
       "review": {
         "report": "docs/quality/EFFECTS_MOUNT_CANCELLATION_2026-11-07.md",
         "code": [
@@ -372,7 +528,7 @@
         "docs/quality/EFFECTS_MOUNT_CANCELLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 21,
+      "line": 29,
       "review": {
         "report": "docs/quality/EFFECTS_MOUNT_CANCELLATION_2026-11-07.md",
         "code": [
@@ -418,7 +574,7 @@
         "docs/quality/EFFECTS_MOUNT_CANCELLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 22,
+      "line": 30,
       "review": {
         "report": "docs/quality/EFFECTS_MOUNT_CANCELLATION_2026-11-07.md",
         "code": [
@@ -462,7 +618,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 23
+      "line": 31
     },
     {
       "section": "iPhoneエフェクト画面の不要なメーター通知を分離 — 2026-11-07",
@@ -476,7 +632,7 @@
         "docs/quality/EFFECTS_TELEMETRY_ISOLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 27,
+      "line": 35,
       "review": {
         "report": "docs/quality/EFFECTS_TELEMETRY_ISOLATION_2026-11-07.md",
         "code": [
@@ -516,7 +672,7 @@
         "docs/quality/EFFECTS_TELEMETRY_ISOLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 28,
+      "line": 36,
       "review": {
         "report": "docs/quality/EFFECTS_TELEMETRY_ISOLATION_2026-11-07.md",
         "code": [
@@ -556,7 +712,7 @@
         "docs/quality/EFFECTS_TELEMETRY_ISOLATION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 29,
+      "line": 37,
       "review": {
         "report": "docs/quality/EFFECTS_TELEMETRY_ISOLATION_2026-11-07.md",
         "code": [
@@ -594,7 +750,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 30
+      "line": 38
     },
     {
       "section": "Macウインドウ初期接続のレイアウト再帰を特定・修正 — 2026-11-07",
@@ -608,7 +764,7 @@
         "docs/quality/WINDOW_LAYOUT_RECURSION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 34,
+      "line": 42,
       "review": {
         "report": "docs/quality/WINDOW_LAYOUT_RECURSION_2026-11-07.md",
         "code": [
@@ -642,7 +798,7 @@
         "docs/quality/WINDOW_LAYOUT_RECURSION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 35,
+      "line": 43,
       "review": {
         "report": "docs/quality/WINDOW_LAYOUT_RECURSION_2026-11-07.md",
         "code": [
@@ -676,7 +832,7 @@
         "docs/quality/WINDOW_LAYOUT_RECURSION_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 36,
+      "line": 44,
       "review": {
         "report": "docs/quality/WINDOW_LAYOUT_RECURSION_2026-11-07.md",
         "code": [
@@ -708,7 +864,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 37
+      "line": 45
     },
     {
       "section": "Mac背景レイアウト再入の追加保護と同期診断 — 2026-11-07",
@@ -720,7 +876,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 41
+      "line": 49
     },
     {
       "section": "Mac背景レイアウト再入の追加保護と同期診断 — 2026-11-07",
@@ -732,7 +888,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 42
+      "line": 50
     },
     {
       "section": "Mac背景レイアウト再入の追加保護と同期診断 — 2026-11-07",
@@ -744,7 +900,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 43
+      "line": 51
     },
     {
       "section": "Mac背景レイアウト再入の追加保護と同期診断 — 2026-11-07",
@@ -756,7 +912,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 44
+      "line": 52
     },
     {
       "section": "iPhoneエフェクト画面表示時の再生優先 — 2026-11-07",
@@ -768,7 +924,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 48
+      "line": 56
     },
     {
       "section": "iPhoneエフェクト画面表示時の再生優先 — 2026-11-07",
@@ -780,7 +936,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 49
+      "line": 57
     },
     {
       "section": "iPhoneエフェクト画面表示時の再生優先 — 2026-11-07",
@@ -792,7 +948,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 50
+      "line": 58
     },
     {
       "section": "独立したサンプル間ピークと長い残響・リリース — 2026-11-07",
@@ -806,7 +962,7 @@
         "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 54,
+      "line": 62,
       "review": {
         "report": "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md",
         "code": [
@@ -864,7 +1020,7 @@
         "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 55,
+      "line": 63,
       "review": {
         "report": "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md",
         "code": [
@@ -922,7 +1078,7 @@
         "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 56,
+      "line": 64,
       "review": {
         "report": "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md",
         "code": [
@@ -978,7 +1134,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 57
+      "line": 65
     },
     {
       "section": "保護併用製品経路の強入力・高クレスト信号 — 2026-11-07",
@@ -990,7 +1146,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 61
+      "line": 69
     },
     {
       "section": "保護併用製品経路の強入力・高クレスト信号 — 2026-11-07",
@@ -1002,7 +1158,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 62
+      "line": 70
     },
     {
       "section": "保護併用製品経路の強入力・高クレスト信号 — 2026-11-07",
@@ -1016,7 +1172,7 @@
         "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 63,
+      "line": 71,
       "review": {
         "report": "docs/quality/INDEPENDENT_INTERSAMPLE_2026-11-07.md",
         "code": [
@@ -1072,7 +1228,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 64
+      "line": 72
     },
     {
       "section": "true-peak・共通音量保護併用の製品経路 — 2026-11-07",
@@ -1084,7 +1240,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 68
+      "line": 76
     },
     {
       "section": "true-peak・共通音量保護併用の製品経路 — 2026-11-07",
@@ -1096,7 +1252,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 69
+      "line": 77
     },
     {
       "section": "true-peak・共通音量保護併用の製品経路 — 2026-11-07",
@@ -1108,7 +1264,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 70
+      "line": 78
     },
     {
       "section": "全エフェクトを含む曲間グラフ再利用 — 2026-11-07",
@@ -1120,7 +1276,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 74
+      "line": 82
     },
     {
       "section": "全エフェクトを含む曲間グラフ再利用 — 2026-11-07",
@@ -1132,7 +1288,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 75
+      "line": 83
     },
     {
       "section": "全エフェクトを含む曲間グラフ再利用 — 2026-11-07",
@@ -1144,7 +1300,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 76
+      "line": 84
     },
     {
       "section": "実エフェクト製品グラフのフレーム上限 — 2026-11-07",
@@ -1156,7 +1312,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 80
+      "line": 88
     },
     {
       "section": "実エフェクト製品グラフのフレーム上限 — 2026-11-07",
@@ -1168,7 +1324,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 81
+      "line": 89
     },
     {
       "section": "実エフェクト製品グラフのフレーム上限 — 2026-11-07",
@@ -1180,7 +1336,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 82
+      "line": 90
     },
     {
       "section": "内部ミキサーの容量予約範囲 — 2026-11-07",
@@ -1192,7 +1348,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 86
+      "line": 94
     },
     {
       "section": "内部ミキサーの容量予約範囲 — 2026-11-07",
@@ -1204,7 +1360,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 87
+      "line": 95
     },
     {
       "section": "内部ミキサーの容量予約範囲 — 2026-11-07",
@@ -1216,7 +1372,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 88
+      "line": 96
     },
     {
       "section": "再生・レイアウト警告への保護 — 2026-11-06",
@@ -1228,7 +1384,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 92
+      "line": 100
     },
     {
       "section": "再生・レイアウト警告への保護 — 2026-11-06",
@@ -1240,7 +1396,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 93
+      "line": 101
     },
     {
       "section": "再生・レイアウト警告への保護 — 2026-11-06",
@@ -1252,7 +1408,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "semantic_review_required",
-      "line": 94
+      "line": 102
     },
     {
       "section": "再生・レイアウト警告への保護 — 2026-11-06",
@@ -1264,7 +1420,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 95
+      "line": 103
     },
     {
       "section": "再生・レイアウト警告への保護 — 2026-11-06",
@@ -1276,7 +1432,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 96
+      "line": 104
     },
     {
       "section": "旧破損記録から独立したライブラリへの救済 — 2026-11-06",
@@ -1290,7 +1446,7 @@
         "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 100,
+      "line": 108,
       "review": {
         "report": "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md",
         "code": [
@@ -1396,7 +1552,7 @@
         "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 101,
+      "line": 109,
       "review": {
         "report": "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md",
         "code": [
@@ -1502,7 +1658,7 @@
         "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md"
       ],
       "verification": "current_implementation_and_regression_scope_reviewed",
-      "line": 102,
+      "line": 110,
       "review": {
         "report": "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md",
         "code": [
@@ -1608,7 +1764,7 @@
         "docs/quality/LEGACY_RECOVERY_COPY_2026-11-06.md"
       ],
       "verification": "tracked_unfinished",
-      "line": 103
+      "line": 111
     },
     {
       "section": "転送workerから表示用状態までの実経路計測 — 2026-11-06",
@@ -1666,7 +1822,7 @@
         ],
         "scope": "Actual receiver worker and production Published reducer; synthetic four-file/256-chunk loopback, 3 history sizes x3 rounds, isolated final controller tests. Excludes real MC transport, SwiftUI frame rendering and large-descriptor scales."
       },
-      "line": 107
+      "line": 115
     },
     {
       "section": "転送workerから表示用状態までの実経路計測 — 2026-11-06",
@@ -1724,7 +1880,7 @@
         ],
         "scope": "Actual receiver worker and production Published reducer; synthetic four-file/256-chunk loopback, 3 history sizes x3 rounds, isolated final controller tests. Excludes real MC transport, SwiftUI frame rendering and large-descriptor scales."
       },
-      "line": 108
+      "line": 116
     },
     {
       "section": "転送workerから表示用状態までの実経路計測 — 2026-11-06",
@@ -1782,7 +1938,7 @@
         ],
         "scope": "Actual receiver worker and production Published reducer; synthetic four-file/256-chunk loopback, 3 history sizes x3 rounds, isolated final controller tests. Excludes real MC transport, SwiftUI frame rendering and large-descriptor scales."
       },
-      "line": 109
+      "line": 117
     },
     {
       "section": "転送workerから表示用状態までの実経路計測 — 2026-11-06",
@@ -1796,7 +1952,7 @@
         "docs/quality/WORKER_PUBLISHED_DELIVERY_2026-11-06.md"
       ],
       "verification": "physical_device_verification_pending",
-      "line": 110
+      "line": 118
     },
     {
       "section": "カスタムAudio Unit生成と共通回帰の整合 — 2026-11-06",
@@ -1872,7 +2028,7 @@
         ],
         "scope": "Shared native registration and Transient failure bypass; six fallback renders, native/sanitizer checks, 48 extracted-control DSP transitions and iPhone Simulator compilation. No physical-device or startup-performance qualification."
       },
-      "line": 114
+      "line": 122
     },
     {
       "section": "カスタムAudio Unit生成と共通回帰の整合 — 2026-11-06",
@@ -1948,7 +2104,7 @@
         ],
         "scope": "Shared native registration and Transient failure bypass; six fallback renders, native/sanitizer checks, 48 extracted-control DSP transitions and iPhone Simulator compilation. No physical-device or startup-performance qualification."
       },
-      "line": 115
+      "line": 123
     },
     {
       "section": "カスタムAudio Unit生成と共通回帰の整合 — 2026-11-06",
@@ -2024,7 +2180,7 @@
         ],
         "scope": "Shared native registration and Transient failure bypass; six fallback renders, native/sanitizer checks, 48 extracted-control DSP transitions and iPhone Simulator compilation. No physical-device or startup-performance qualification."
       },
-      "line": 116
+      "line": 124
     },
     {
       "section": "カスタムAudio Unit生成と共通回帰の整合 — 2026-11-06",
@@ -2038,7 +2194,7 @@
         "docs/quality/AUDIO_UNIT_ALIGNMENT_2026-11-06.md"
       ],
       "verification": "physical_device_verification_pending",
-      "line": 117
+      "line": 125
     },
     {
       "section": "保存先復元ジャーナルの副本からの復旧 — 2026-11-06",
@@ -2125,7 +2281,7 @@
         ],
         "scope": "Generation-bound recovery copy for new Mac storage restores and healthy legacy rollback; damaged legacy without valid copy and real power loss excluded."
       },
-      "line": 121
+      "line": 129
     },
     {
       "section": "保存先復元ジャーナルの副本からの復旧 — 2026-11-06",
@@ -2212,7 +2368,7 @@
         ],
         "scope": "Generation-bound recovery copy for new Mac storage restores and healthy legacy rollback; damaged legacy without valid copy and real power loss excluded."
       },
-      "line": 122
+      "line": 130
     },
     {
       "section": "保存先復元ジャーナルの副本からの復旧 — 2026-11-06",
@@ -2299,7 +2455,7 @@
         ],
         "scope": "Generation-bound recovery copy for new Mac storage restores and healthy legacy rollback; damaged legacy without valid copy and real power loss excluded."
       },
-      "line": 123
+      "line": 131
     },
     {
       "section": "保存先復元ジャーナルの副本からの復旧 — 2026-11-06",
@@ -2311,7 +2467,7 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 124
+      "line": 132
     },
     {
       "section": "破損した台帳・インポート記録の明示的救済 — 2026-11-06",
@@ -2388,7 +2544,7 @@
         ],
         "scope": "Explicit catalog/import damaged-journal rollback only; physical devices and other rescue journals excluded."
       },
-      "line": 128
+      "line": 136
     },
     {
       "section": "破損した台帳・インポート記録の明示的救済 — 2026-11-06",
@@ -2465,7 +2621,7 @@
         ],
         "scope": "Explicit catalog/import damaged-journal rollback only; physical devices and other rescue journals excluded."
       },
-      "line": 129
+      "line": 137
     },
     {
       "section": "破損した台帳・インポート記録の明示的救済 — 2026-11-06",
@@ -2542,7 +2698,7 @@
         ],
         "scope": "Explicit catalog/import damaged-journal rollback only; physical devices and other rescue journals excluded."
       },
-      "line": 130
+      "line": 138
     },
     {
       "section": "破損した台帳・インポート記録の明示的救済 — 2026-11-06",
@@ -2556,7 +2712,7 @@
         "docs/quality/SAVE_JOURNAL_RESCUE_2026-11-06.md"
       ],
       "verification": "physical_device_verification_pending",
-      "line": 131
+      "line": 139
     },
     {
       "section": "iPhoneペアリング許可の応答保護 — 2026-11-06",
@@ -2570,7 +2726,7 @@
       "references": [
         "docs/quality/PAIRING_INVITATION_2026-11-06.md"
       ],
-      "line": 135
+      "line": 143
     },
     {
       "section": "iPhoneペアリング許可の応答保護 — 2026-11-06",
@@ -2584,7 +2740,7 @@
       "references": [
         "docs/quality/PAIRING_INVITATION_2026-11-06.md"
       ],
-      "line": 136
+      "line": 144
     },
     {
       "section": "iPhoneペアリング許可の応答保護 — 2026-11-06",
@@ -2598,10 +2754,10 @@
       "references": [
         "docs/quality/PAIRING_INVITATION_2026-11-06.md"
       ],
-      "line": 137
+      "line": 145
     },
     {
-      "line": 141,
+      "line": 149,
       "section": "Macプレイヤーノード停止のQoS保護 — 2026-11-06",
       "text": "- 🟢 [Done] MacのAVAudioPlayerNode.stopをMainActorの同期呼出しから専用キューへ移し、停止完了までノード・音源・engineを保持。重複停止をまとめ、古い操作の完了を拒否して次のスケジュールを保護する。クロスフェードの終了ノードも非同期停止する。",
       "statuses": [
@@ -2641,7 +2797,7 @@
       }
     },
     {
-      "line": 142,
+      "line": 150,
       "section": "Macプレイヤーノード停止のQoS保護 — 2026-11-06",
       "text": "- 🟢 [Done] 非同期停止／出力保護8テストと実エンジン再生制御16テストが成功。通常版・App Store版の署名なしDebugビルド成功。[条件・初回失敗・最終ログ](quality/PLAYER_NODE_STOP_QOS_2026-11-06.md)を保存。iPhone側の動作変更はない。",
       "statuses": [
@@ -2686,7 +2842,7 @@
       }
     },
     {
-      "line": 143,
+      "line": 151,
       "section": "Macプレイヤーノード停止のQoS保護 — 2026-11-06",
       "text": "- ⭕️ [Pending] 利用中のMacでThread Performance Checkerの警告消失、署名済み配布版、実出力機器とスリープ復帰を確認する。",
       "statuses": [
@@ -2698,7 +2854,7 @@
       "references": []
     },
     {
-      "line": 147,
+      "line": 155,
       "section": "世代補助ファイルの同時消失からの復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -2753,7 +2909,7 @@
       }
     },
     {
-      "line": 148,
+      "line": 156,
       "section": "世代補助ファイルの同時消失からの復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -2813,7 +2969,7 @@
       }
     },
     {
-      "line": 149,
+      "line": 157,
       "section": "世代補助ファイルの同時消失からの復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -2825,7 +2981,7 @@
       "verification": "tracked_unfinished"
     },
     {
-      "line": 153,
+      "line": 161,
       "section": "現行コードの検証再実行 — 2026-11-06",
       "statuses": [
         "Done"
@@ -2842,7 +2998,7 @@
       "id": "81976b1232d90ac55bfd"
     },
     {
-      "line": 154,
+      "line": 162,
       "section": "現行コードの検証再実行 — 2026-11-06",
       "statuses": [
         "Next"
@@ -2854,7 +3010,7 @@
       "id": "312272561966ab9f3fff"
     },
     {
-      "line": 155,
+      "line": 163,
       "section": "現行コードの検証再実行 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -2866,7 +3022,7 @@
       "id": "5f0b638fc764029436d0"
     },
     {
-      "line": 159,
+      "line": 167,
       "section": "機能表と検証根拠の再照合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -2883,7 +3039,7 @@
       "id": "83942dac6c0f0809a8ab"
     },
     {
-      "line": 160,
+      "line": 168,
       "section": "機能表と検証根拠の再照合 — 2026-11-06",
       "statuses": [
         "Next"
@@ -2895,7 +3051,7 @@
       "id": "0b0538899d3eebe4c83f"
     },
     {
-      "line": 161,
+      "line": 169,
       "section": "機能表と検証根拠の再照合 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -2907,7 +3063,7 @@
       "id": "7a27e28e105eb1b82255"
     },
     {
-      "line": 165,
+      "line": 173,
       "section": "保存・復旧項目の根拠確認 — 2026-11-06",
       "statuses": [
         "Done"
@@ -2924,7 +3080,7 @@
       "id": "3805ef8cb35bf9c767be"
     },
     {
-      "line": 166,
+      "line": 174,
       "section": "保存・復旧項目の根拠確認 — 2026-11-06",
       "statuses": [
         "Next"
@@ -2936,7 +3092,7 @@
       "verification": "tracked_unfinished"
     },
     {
-      "line": 167,
+      "line": 175,
       "section": "保存・復旧項目の根拠確認 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -2948,7 +3104,7 @@
       "id": "2733693868cacd846edb"
     },
     {
-      "line": 171,
+      "line": 179,
       "section": "全項目照合の管理 — 2026-11-06",
       "statuses": [
         "Done"
@@ -2965,7 +3121,7 @@
       "id": "e2156c686dda061af16b"
     },
     {
-      "line": 172,
+      "line": 180,
       "section": "全項目照合の管理 — 2026-11-06",
       "statuses": [
         "Next"
@@ -2982,7 +3138,7 @@
       "id": "8f0232b3c39b4d2148a6"
     },
     {
-      "line": 173,
+      "line": 181,
       "section": "全項目照合の管理 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -2994,7 +3150,7 @@
       "id": "b6963ca7e87277ab5a38"
     },
     {
-      "line": 179,
+      "line": 187,
       "section": "現在の進捗と優先項目 — 2026-11-06確認",
       "statuses": [
         "Done"
@@ -3015,10 +3171,10 @@
       "code_candidates": [],
       "references": [],
       "verification": "tracked_unfinished",
-      "line": 180
+      "line": 188
     },
     {
-      "line": 181,
+      "line": 189,
       "section": "現在の進捗と優先項目 — 2026-11-06確認",
       "statuses": [
         "Next"
@@ -3041,10 +3197,10 @@
         "docs/quality/WORKER_PUBLISHED_DELIVERY_2026-11-06.md"
       ],
       "verification": "semantic_review_required",
-      "line": 182
+      "line": 190
     },
     {
-      "line": 183,
+      "line": 191,
       "section": "現在の進捗と優先項目 — 2026-11-06確認",
       "statuses": [
         "Pending",
@@ -3057,7 +3213,7 @@
       "id": "187d149f824df2cb18f6"
     },
     {
-      "line": 184,
+      "line": 192,
       "section": "現在の進捗と優先項目 — 2026-11-06確認",
       "statuses": [
         "Later"
@@ -3069,7 +3225,7 @@
       "id": "71198949a24cce052d98"
     },
     {
-      "line": 188,
+      "line": 196,
       "section": "Mac同期タグ保存の容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3099,7 +3255,7 @@
       }
     },
     {
-      "line": 189,
+      "line": 197,
       "section": "Mac同期タグ保存の容量不足 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3111,7 +3267,7 @@
       "verification": "tracked_unfinished"
     },
     {
-      "line": 190,
+      "line": 198,
       "section": "Mac同期タグ保存の容量不足 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3123,7 +3279,7 @@
       "id": "9fce5d5fda8e2b178634"
     },
     {
-      "line": 194,
+      "line": 202,
       "section": "Mac世代ファイル消失時の復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3163,7 +3319,7 @@
       }
     },
     {
-      "line": 195,
+      "line": 203,
       "section": "Mac世代ファイル消失時の復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3203,7 +3359,7 @@
       }
     },
     {
-      "line": 196,
+      "line": 204,
       "section": "Mac世代ファイル消失時の復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3263,7 +3419,7 @@
       }
     },
     {
-      "line": 199,
+      "line": 207,
       "section": "Mac世代ファイル消失時の復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3275,7 +3431,7 @@
       "id": "153b40fc0dd8731ea3c7"
     },
     {
-      "line": 203,
+      "line": 211,
       "section": "Mac世代情報の破損復旧と保存先復元の容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3330,7 +3486,7 @@
       }
     },
     {
-      "line": 204,
+      "line": 212,
       "section": "Mac世代情報の破損復旧と保存先復元の容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3385,7 +3541,7 @@
       }
     },
     {
-      "line": 205,
+      "line": 213,
       "section": "Mac世代情報の破損復旧と保存先復元の容量不足 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3397,7 +3553,7 @@
       "verification": "tracked_unfinished"
     },
     {
-      "line": 206,
+      "line": 214,
       "section": "Mac世代情報の破損復旧と保存先復元の容量不足 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3409,7 +3565,7 @@
       "id": "014a59894ed8242734ba"
     },
     {
-      "line": 210,
+      "line": 218,
       "section": "Mac復旧情報の退避とインポート容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3454,7 +3610,7 @@
       }
     },
     {
-      "line": 211,
+      "line": 219,
       "section": "Mac復旧情報の退避とインポート容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3499,7 +3655,7 @@
       }
     },
     {
-      "line": 212,
+      "line": 220,
       "section": "Mac復旧情報の退避とインポート容量不足 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3511,7 +3667,7 @@
       "id": "bf4656e88379b23c2970"
     },
     {
-      "line": 213,
+      "line": 221,
       "section": "Mac復旧情報の退避とインポート容量不足 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3523,7 +3679,7 @@
       "id": "0e9857b0bbef33bfd49e"
     },
     {
-      "line": 217,
+      "line": 225,
       "section": "Mac自己完結化の中断・救済と保存容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3578,7 +3734,7 @@
       }
     },
     {
-      "line": 218,
+      "line": 226,
       "section": "Mac自己完結化の中断・救済と保存容量不足 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3633,7 +3789,7 @@
       }
     },
     {
-      "line": 219,
+      "line": 227,
       "section": "Mac自己完結化の中断・救済と保存容量不足 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3645,7 +3801,7 @@
       "id": "92bfadd2811937a1fa9f"
     },
     {
-      "line": 220,
+      "line": 228,
       "section": "Mac自己完結化の中断・救済と保存容量不足 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3657,7 +3813,7 @@
       "id": "cb0a3af77dd70b7bf535"
     },
     {
-      "line": 224,
+      "line": 232,
       "section": "Mac保存ロックの待機上限と容量不足の検証 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3692,7 +3848,7 @@
       }
     },
     {
-      "line": 225,
+      "line": 233,
       "section": "Mac保存ロックの待機上限と容量不足の検証 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3727,7 +3883,7 @@
       }
     },
     {
-      "line": 226,
+      "line": 234,
       "section": "Mac保存ロックの待機上限と容量不足の検証 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3739,7 +3895,7 @@
       "id": "7f89c73da29f8a553e54"
     },
     {
-      "line": 227,
+      "line": 235,
       "section": "Mac保存ロックの待機上限と容量不足の検証 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3751,7 +3907,7 @@
       "id": "63e60fb0d40f72341c96"
     },
     {
-      "line": 231,
+      "line": 239,
       "section": "Mac保存先選択と未完了復旧の分離 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3763,7 +3919,7 @@
       "id": "766ad3d32e797be06df6"
     },
     {
-      "line": 232,
+      "line": 240,
       "section": "Mac保存先選択と未完了復旧の分離 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3775,7 +3931,7 @@
       "id": "a747673d349c40c687f8"
     },
     {
-      "line": 233,
+      "line": 241,
       "section": "Mac保存先選択と未完了復旧の分離 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3787,7 +3943,7 @@
       "id": "38d530ded1fc9a1318d6"
     },
     {
-      "line": 234,
+      "line": 242,
       "section": "Mac保存先選択と未完了復旧の分離 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3799,7 +3955,7 @@
       "id": "9287389190d5ff7ec4a1"
     },
     {
-      "line": 238,
+      "line": 246,
       "section": "Mac外部参照コピーの中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3811,7 +3967,7 @@
       "id": "6054f8ad6988d90ee767"
     },
     {
-      "line": 239,
+      "line": 247,
       "section": "Mac外部参照コピーの中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3823,7 +3979,7 @@
       "id": "ff1e959deb794749155c"
     },
     {
-      "line": 240,
+      "line": 248,
       "section": "Mac外部参照コピーの中断復旧 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3835,7 +3991,7 @@
       "id": "5e261514a6ba9bd82722"
     },
     {
-      "line": 241,
+      "line": 249,
       "section": "Mac外部参照コピーの中断復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3847,7 +4003,7 @@
       "id": "cc3312260a0304d5c677"
     },
     {
-      "line": 245,
+      "line": 253,
       "section": "Macインポート開始時の世代予約と中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3859,7 +4015,7 @@
       "id": "c2bfe25581f02af499d4"
     },
     {
-      "line": 246,
+      "line": 254,
       "section": "Macインポート開始時の世代予約と中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3871,7 +4027,7 @@
       "id": "6d3ec48a9a341af5e033"
     },
     {
-      "line": 247,
+      "line": 255,
       "section": "Macインポート開始時の世代予約と中断復旧 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3883,7 +4039,7 @@
       "id": "d188fdfb9451670b382b"
     },
     {
-      "line": 248,
+      "line": 256,
       "section": "Macインポート開始時の世代予約と中断復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3895,7 +4051,7 @@
       "id": "512bd16f7f70028d7fdc"
     },
     {
-      "line": 254,
+      "line": 262,
       "section": "Mac台帳復旧ジャーナルの内容検証 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3925,7 +4081,7 @@
       }
     },
     {
-      "line": 255,
+      "line": 263,
       "section": "Mac台帳復旧ジャーナルの内容検証 — 2026-11-06",
       "statuses": [
         "Done"
@@ -3955,7 +4111,7 @@
       }
     },
     {
-      "line": 256,
+      "line": 264,
       "section": "Mac台帳復旧ジャーナルの内容検証 — 2026-11-06",
       "statuses": [
         "Next"
@@ -3967,7 +4123,7 @@
       "id": "5ac5cbcbef50af85847b"
     },
     {
-      "line": 257,
+      "line": 265,
       "section": "Mac台帳復旧ジャーナルの内容検証 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -3979,7 +4135,7 @@
       "id": "7d86a15f913eae58bfe3"
     },
     {
-      "line": 261,
+      "line": 269,
       "section": "Mac復旧ジャーナル破損時の保護 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4014,7 +4170,7 @@
       }
     },
     {
-      "line": 262,
+      "line": 270,
       "section": "Mac復旧ジャーナル破損時の保護 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4049,7 +4205,7 @@
       }
     },
     {
-      "line": 263,
+      "line": 271,
       "section": "Mac復旧ジャーナル破損時の保護 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4061,7 +4217,7 @@
       "id": "d81c50800434e43fe9b8"
     },
     {
-      "line": 264,
+      "line": 272,
       "section": "Mac復旧ジャーナル破損時の保護 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4073,7 +4229,7 @@
       "id": "efbfca4a0d1564186ae1"
     },
     {
-      "line": 268,
+      "line": 276,
       "section": "Mac保存先復元の中断・再復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4113,7 +4269,7 @@
       }
     },
     {
-      "line": 269,
+      "line": 277,
       "section": "Mac保存先復元の中断・再復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4153,7 +4309,7 @@
       }
     },
     {
-      "line": 270,
+      "line": 278,
       "section": "Mac保存先復元の中断・再復旧 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4165,7 +4321,7 @@
       "id": "c62f7542a48a63d02042"
     },
     {
-      "line": 271,
+      "line": 279,
       "section": "Mac保存先復元の中断・再復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4177,7 +4333,7 @@
       "id": "a4ec035504a637180bf8"
     },
     {
-      "line": 275,
+      "line": 283,
       "section": "Mac保存先復元時の世代連携 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4189,7 +4345,7 @@
       "id": "73ed4d1f6e828cbb28a0"
     },
     {
-      "line": 276,
+      "line": 284,
       "section": "Mac保存先復元時の世代連携 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4201,7 +4357,7 @@
       "id": "993172282c77d104341a"
     },
     {
-      "line": 277,
+      "line": 285,
       "section": "Mac保存先復元時の世代連携 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4213,7 +4369,7 @@
       "id": "481b9ff99f9eb64cb726"
     },
     {
-      "line": 278,
+      "line": 286,
       "section": "Mac保存先復元時の世代連携 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4225,7 +4381,7 @@
       "id": "9a766ac6912e99c7cdcb"
     },
     {
-      "line": 282,
+      "line": 290,
       "section": "Mac全登録解除の中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4237,7 +4393,7 @@
       "id": "3ffa38cbf0efaa4ee3be"
     },
     {
-      "line": 283,
+      "line": 291,
       "section": "Mac全登録解除の中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4249,7 +4405,7 @@
       "id": "ed34977e2096c6580ff1"
     },
     {
-      "line": 284,
+      "line": 292,
       "section": "Mac全登録解除の中断復旧 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4261,7 +4417,7 @@
       "id": "21076d766f18959e667e"
     },
     {
-      "line": 285,
+      "line": 293,
       "section": "Mac全登録解除の中断復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4273,7 +4429,7 @@
       "id": "7f7ead4b7902cb8ed6a1"
     },
     {
-      "line": 289,
+      "line": 297,
       "section": "Mac台帳・再生サイドカーの中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4285,7 +4441,7 @@
       "id": "a58fcff5c3874d667869"
     },
     {
-      "line": 290,
+      "line": 298,
       "section": "Mac台帳・再生サイドカーの中断復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4297,7 +4453,7 @@
       "id": "5d655c6f9bff266b2a79"
     },
     {
-      "line": 291,
+      "line": 299,
       "section": "Mac台帳・再生サイドカーの中断復旧 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4309,7 +4465,7 @@
       "id": "1192dace323862ebaa91"
     },
     {
-      "line": 292,
+      "line": 300,
       "section": "Mac台帳・再生サイドカーの中断復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4321,7 +4477,7 @@
       "id": "d2d25ab986a17687790b"
     },
     {
-      "line": 296,
+      "line": 304,
       "section": "Mac永続世代の予約と旧台帳の移行 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4333,7 +4489,7 @@
       "id": "73cd7d262ddced1852fc"
     },
     {
-      "line": 297,
+      "line": 305,
       "section": "Mac永続世代の予約と旧台帳の移行 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4345,7 +4501,7 @@
       "id": "367e0a2cba7dd300a6b6"
     },
     {
-      "line": 298,
+      "line": 306,
       "section": "Mac永続世代の予約と旧台帳の移行 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4357,7 +4513,7 @@
       "id": "9ed2575a64c6e64d3c7a"
     },
     {
-      "line": 299,
+      "line": 307,
       "section": "Mac永続世代の予約と旧台帳の移行 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4369,7 +4525,7 @@
       "id": "ac06aa16e6f9df2acad7"
     },
     {
-      "line": 303,
+      "line": 311,
       "section": "Mac台帳全体の古いスナップショットとCDインポート復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4381,7 +4537,7 @@
       "id": "f647be138b767513528e"
     },
     {
-      "line": 304,
+      "line": 312,
       "section": "Mac台帳全体の古いスナップショットとCDインポート復旧 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4393,7 +4549,7 @@
       "id": "11b4680864d8074830db"
     },
     {
-      "line": 305,
+      "line": 313,
       "section": "Mac台帳全体の古いスナップショットとCDインポート復旧 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4405,7 +4561,7 @@
       "id": "cbca77236d207bd592b1"
     },
     {
-      "line": 306,
+      "line": 314,
       "section": "Mac台帳全体の古いスナップショットとCDインポート復旧 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4417,7 +4573,7 @@
       "id": "1929eebc759730e970dc"
     },
     {
-      "line": 310,
+      "line": 318,
       "section": "Macファイル参照・コピーとインポートの競合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4429,7 +4585,7 @@
       "id": "c1a6a9982360f9a7230b"
     },
     {
-      "line": 311,
+      "line": 319,
       "section": "Macファイル参照・コピーとインポートの競合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4441,7 +4597,7 @@
       "id": "878556d30a1e75d26dae"
     },
     {
-      "line": 312,
+      "line": 320,
       "section": "Macファイル参照・コピーとインポートの競合 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4453,7 +4609,7 @@
       "id": "0f3ea468728595e51098"
     },
     {
-      "line": 313,
+      "line": 321,
       "section": "Macファイル参照・コピーとインポートの競合 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4465,7 +4621,7 @@
       "id": "a117262b543a23e72e7c"
     },
     {
-      "line": 317,
+      "line": 325,
       "section": "Mac非同期インポートと復旧の競合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4477,7 +4633,7 @@
       "id": "c90c6f36145b94ea3e2b"
     },
     {
-      "line": 318,
+      "line": 326,
       "section": "Mac非同期インポートと復旧の競合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4489,7 +4645,7 @@
       "id": "39c94c261cd2b4f3cb69"
     },
     {
-      "line": 319,
+      "line": 327,
       "section": "Mac非同期インポートと復旧の競合 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4501,7 +4657,7 @@
       "id": "e30a819daa19546c87b6"
     },
     {
-      "line": 320,
+      "line": 328,
       "section": "Mac非同期インポートと復旧の競合 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4513,7 +4669,7 @@
       "id": "2cdeb5a02ef8632e30e9"
     },
     {
-      "line": 324,
+      "line": 332,
       "section": "Mac台帳のプロセス間排他と変更照合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4525,7 +4681,7 @@
       "id": "b92308c67deb3f2f9389"
     },
     {
-      "line": 325,
+      "line": 333,
       "section": "Mac台帳のプロセス間排他と変更照合 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4537,7 +4693,7 @@
       "id": "0b61d7dc8df2a2765cbc"
     },
     {
-      "line": 326,
+      "line": 334,
       "section": "Mac台帳のプロセス間排他と変更照合 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4549,7 +4705,7 @@
       "id": "27079731b6434e3ce808"
     },
     {
-      "line": 327,
+      "line": 335,
       "section": "Mac台帳のプロセス間排他と変更照合 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4561,7 +4717,7 @@
       "id": "8bd117ae1c7cf239e3b2"
     },
     {
-      "line": 331,
+      "line": 339,
       "section": "Mac別repositoryによる台帳更新の検出 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4573,7 +4729,7 @@
       "id": "087c7b5e5289bf26e3ca"
     },
     {
-      "line": 332,
+      "line": 340,
       "section": "Mac別repositoryによる台帳更新の検出 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4585,7 +4741,7 @@
       "id": "cd46c4bea8355963d4af"
     },
     {
-      "line": 333,
+      "line": 341,
       "section": "Mac別repositoryによる台帳更新の検出 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4597,7 +4753,7 @@
       "id": "13b2f45837cc3aed67a6"
     },
     {
-      "line": 334,
+      "line": 342,
       "section": "Mac別repositoryによる台帳更新の検出 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4609,7 +4765,7 @@
       "id": "0dd80051b93c4064df90"
     },
     {
-      "line": 338,
+      "line": 346,
       "section": "Mac曲属性の保存とライブラリ切替 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4621,7 +4777,7 @@
       "id": "2dd10573a4a876478aa0"
     },
     {
-      "line": 339,
+      "line": 347,
       "section": "Mac曲属性の保存とライブラリ切替 — 2026-11-06",
       "statuses": [
         "Done"
@@ -4633,7 +4789,7 @@
       "id": "58ba5d2c1e55c9995ff4"
     },
     {
-      "line": 340,
+      "line": 348,
       "section": "Mac曲属性の保存とライブラリ切替 — 2026-11-06",
       "statuses": [
         "Next"
@@ -4645,7 +4801,7 @@
       "id": "096764d85d6caaca8298"
     },
     {
-      "line": 341,
+      "line": 349,
       "section": "Mac曲属性の保存とライブラリ切替 — 2026-11-06",
       "statuses": [
         "Pending"
@@ -4657,7 +4813,7 @@
       "id": "942bbb39ad8a875f60d3"
     },
     {
-      "line": 345,
+      "line": 353,
       "section": "Macメディア整理と曲編集の競合 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4669,7 +4825,7 @@
       "id": "a5d6e0b552138d08cedb"
     },
     {
-      "line": 346,
+      "line": 354,
       "section": "Macメディア整理と曲編集の競合 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4681,7 +4837,7 @@
       "id": "97b1ea4543bb32d05e6e"
     },
     {
-      "line": 347,
+      "line": 355,
       "section": "Macメディア整理と曲編集の競合 — 2026-11-04",
       "statuses": [
         "Next"
@@ -4693,7 +4849,7 @@
       "id": "c2cc0236b3e11d7dd301"
     },
     {
-      "line": 348,
+      "line": 356,
       "section": "Macメディア整理と曲編集の競合 — 2026-11-04",
       "statuses": [
         "Pending"
@@ -4705,7 +4861,7 @@
       "id": "0552b9dcd7a1cdd0edfa"
     },
     {
-      "line": 352,
+      "line": 360,
       "section": "Macメディア整理中の競合と復旧 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4717,7 +4873,7 @@
       "id": "c8c4d5490236652c6630"
     },
     {
-      "line": 353,
+      "line": 361,
       "section": "Macメディア整理中の競合と復旧 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4729,7 +4885,7 @@
       "id": "5051b3e68c7baba58ef1"
     },
     {
-      "line": 354,
+      "line": 362,
       "section": "Macメディア整理中の競合と復旧 — 2026-11-04",
       "statuses": [
         "Next"
@@ -4741,7 +4897,7 @@
       "id": "775d854c416029563ad7"
     },
     {
-      "line": 355,
+      "line": 363,
       "section": "Macメディア整理中の競合と復旧 — 2026-11-04",
       "statuses": [
         "Pending"
@@ -4753,7 +4909,7 @@
       "id": "7ed35eb952d8f711c115"
     },
     {
-      "line": 359,
+      "line": 367,
       "section": "Mac整理プレビューの更新競合 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4765,7 +4921,7 @@
       "id": "dfd8f5ec5a6a211785f2"
     },
     {
-      "line": 360,
+      "line": 368,
       "section": "Mac整理プレビューの更新競合 — 2026-11-04",
       "statuses": [
         "Next"
@@ -4777,7 +4933,7 @@
       "id": "8240028ab07c2c5e3c3f"
     },
     {
-      "line": 361,
+      "line": 369,
       "section": "Mac整理プレビューの更新競合 — 2026-11-04",
       "statuses": [
         "Pending"
@@ -4789,7 +4945,7 @@
       "id": "36619203943db658bae2"
     },
     {
-      "line": 365,
+      "line": 373,
       "section": "Macメディア保存先の再選択 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4801,7 +4957,7 @@
       "id": "289190d77381d328535b"
     },
     {
-      "line": 366,
+      "line": 374,
       "section": "Macメディア保存先の再選択 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4813,7 +4969,7 @@
       "id": "490a7f30e9a58f23d11a"
     },
     {
-      "line": 367,
+      "line": 375,
       "section": "Macメディア保存先の再選択 — 2026-11-04",
       "statuses": [
         "Pending"
@@ -4825,7 +4981,7 @@
       "id": "57c50b3e46249c7095b0"
     },
     {
-      "line": 371,
+      "line": 379,
       "section": "Macライブラリの再選択 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4837,7 +4993,7 @@
       "id": "9ab1b379b175a0d1847a"
     },
     {
-      "line": 372,
+      "line": 380,
       "section": "Macライブラリの再選択 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4849,7 +5005,7 @@
       "id": "4c41de7931b518c8d2eb"
     },
     {
-      "line": 373,
+      "line": 381,
       "section": "Macライブラリの再選択 — 2026-11-04",
       "statuses": [
         "Pending"
@@ -4861,7 +5017,7 @@
       "id": "13564d7f0fc70f6e7214"
     },
     {
-      "line": 377,
+      "line": 385,
       "section": "Macの整理処理と保存先切替 — 2026-11-04",
       "statuses": [
         "Done"
@@ -4873,7 +5029,7 @@
       "id": "79315e08cf8069018132"
     },
     {
-      "line": 378,
+      "line": 386,
       "section": "Macの整理処理と保存先切替 — 2026-11-04",
       "statuses": [
         "Next"
@@ -4885,7 +5041,7 @@
       "id": "f2ee05e22e1a860e4fed"
     },
     {
-      "line": 379,
+      "line": 387,
       "section": "Macの整理処理と保存先切替 — 2026-11-04",
       "statuses": [
         "Pending"
@@ -4897,7 +5053,7 @@
       "id": "1c8b930cc08c4feca788"
     },
     {
-      "line": 383,
+      "line": 391,
       "section": "Mac同期情報と保存先の分離 — 2026-11-03",
       "statuses": [
         "Done"
@@ -4909,7 +5065,7 @@
       "id": "bd68b3332c1fc9e20aa9"
     },
     {
-      "line": 384,
+      "line": 392,
       "section": "Mac同期情報と保存先の分離 — 2026-11-03",
       "statuses": [
         "Pending"
@@ -4921,7 +5077,7 @@
       "id": "ebb771fe3f0e7afc8552"
     },
     {
-      "line": 385,
+      "line": 393,
       "section": "Mac同期情報と保存先の分離 — 2026-11-03",
       "statuses": [
         "Done"
@@ -4933,7 +5089,7 @@
       "id": "19b275e48acf7ff8ab6c"
     },
     {
-      "line": 386,
+      "line": 394,
       "section": "Mac同期情報と保存先の分離 — 2026-11-03",
       "statuses": [
         "Next"
@@ -4945,7 +5101,7 @@
       "id": "d65f4e4dfc26c54a236b"
     },
     {
-      "line": 387,
+      "line": 395,
       "section": "Mac同期情報と保存先の分離 — 2026-11-03",
       "statuses": [
         "Done"
@@ -4957,7 +5113,7 @@
       "id": "fe57e47daac856a04698"
     },
     {
-      "line": 388,
+      "line": 396,
       "section": "Mac同期情報と保存先の分離 — 2026-11-03",
       "statuses": [
         "Pending"
@@ -4969,7 +5125,7 @@
       "id": "bf8e8cbc2f280f24e1c7"
     },
     {
-      "line": 392,
+      "line": 400,
       "section": "Macエフェクトモードの終了・再起動検証 — 2026-10-28",
       "statuses": [
         "Done"
@@ -4986,7 +5142,7 @@
       "id": "69af6c5f77fafc052100"
     },
     {
-      "line": 393,
+      "line": 401,
       "section": "Macエフェクトモードの終了・再起動検証 — 2026-10-28",
       "statuses": [
         "Done"
@@ -4998,7 +5154,7 @@
       "id": "1578f8f72bda2ae363b6"
     },
     {
-      "line": 394,
+      "line": 402,
       "section": "Macエフェクトモードの終了・再起動検証 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5010,7 +5166,7 @@
       "id": "b832a2a82fedffbab9f1"
     },
     {
-      "line": 398,
+      "line": 406,
       "section": "Macエフェクトモードの選択保持 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5027,7 +5183,7 @@
       "id": "7a6c35b593e166244753"
     },
     {
-      "line": 399,
+      "line": 407,
       "section": "Macエフェクトモードの選択保持 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5039,7 +5195,7 @@
       "id": "6728d4baf586f8ceb031"
     },
     {
-      "line": 400,
+      "line": 408,
       "section": "Macエフェクトモードの選択保持 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5051,7 +5207,7 @@
       "id": "52d65d771f6271f63bd2"
     },
     {
-      "line": 404,
+      "line": 412,
       "section": "再生クロック取得時のクラッシュ対策 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5068,7 +5224,7 @@
       "id": "be0aded2e38e5a6b076d"
     },
     {
-      "line": 405,
+      "line": 413,
       "section": "再生クロック取得時のクラッシュ対策 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5080,7 +5236,7 @@
       "id": "84751ad4a90f49d2f1d9"
     },
     {
-      "line": 406,
+      "line": 414,
       "section": "再生クロック取得時のクラッシュ対策 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5092,7 +5248,7 @@
       "id": "0506d42e9528dbb5ed31"
     },
     {
-      "line": 407,
+      "line": 415,
       "section": "再生クロック取得時のクラッシュ対策 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5104,7 +5260,7 @@
       "id": "6352ea25e0895b4cb96a"
     },
     {
-      "line": 411,
+      "line": 419,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5121,7 +5277,7 @@
       "id": "e0b897752d821450bbb0"
     },
     {
-      "line": 412,
+      "line": 420,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5133,7 +5289,7 @@
       "id": "495b52b28e9243fad6aa"
     },
     {
-      "line": 413,
+      "line": 421,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5145,7 +5301,7 @@
       "id": "1433a83c12df90a17c05"
     },
     {
-      "line": 414,
+      "line": 422,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5162,7 +5318,7 @@
       "id": "95fa58289b495461694c"
     },
     {
-      "line": 415,
+      "line": 423,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5179,7 +5335,7 @@
       "id": "2cb7403f6bcfb101dee2"
     },
     {
-      "line": 416,
+      "line": 424,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5196,7 +5352,7 @@
       "id": "55293ab81e06b7aa9e30"
     },
     {
-      "line": 417,
+      "line": 425,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Done"
@@ -5213,7 +5369,7 @@
       "id": "748cdedaad0ab35772a8"
     },
     {
-      "line": 418,
+      "line": 426,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Next"
@@ -5225,7 +5381,7 @@
       "id": "ddaaaf247846495c0adb"
     },
     {
-      "line": 419,
+      "line": 427,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5237,7 +5393,7 @@
       "id": "9b3bbc55079ad560d9cf"
     },
     {
-      "line": 420,
+      "line": 428,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5249,7 +5405,7 @@
       "id": "a95d8432cdc46399e345"
     },
     {
-      "line": 421,
+      "line": 429,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5261,7 +5417,7 @@
       "id": "acda61acb2a468736199"
     },
     {
-      "line": 422,
+      "line": 430,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5273,7 +5429,7 @@
       "id": "7ceb0b60928c988b548b"
     },
     {
-      "line": 423,
+      "line": 431,
       "section": "Vocal Presence 試作 — 2026-10-28",
       "statuses": [
         "Pending"
@@ -5285,7 +5441,7 @@
       "id": "a6b5b3d99f26d5e07979"
     },
     {
-      "line": 427,
+      "line": 435,
       "section": "iPhone復帰時の再生セッション再試行 — 2026-10-27",
       "statuses": [
         "Done"
@@ -5297,7 +5453,7 @@
       "id": "a29050d05695fe7c8dd5"
     },
     {
-      "line": 428,
+      "line": 436,
       "section": "iPhone復帰時の再生セッション再試行 — 2026-10-27",
       "statuses": [
         "Done"
@@ -5314,7 +5470,7 @@
       "id": "6a6fdbda34795017894e"
     },
     {
-      "line": 429,
+      "line": 437,
       "section": "iPhone復帰時の再生セッション再試行 — 2026-10-27",
       "statuses": [
         "Done"
@@ -5326,7 +5482,7 @@
       "id": "677aca6eb2fe774825b9"
     },
     {
-      "line": 430,
+      "line": 438,
       "section": "iPhone復帰時の再生セッション再試行 — 2026-10-27",
       "statuses": [
         "Pending"
@@ -5338,7 +5494,7 @@
       "id": "adc1c2ede9578346e26a"
     },
     {
-      "line": 434,
+      "line": 442,
       "section": "Macエフェクトページの描画負荷 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5350,7 +5506,7 @@
       "id": "eb28c8e3d07b80834308"
     },
     {
-      "line": 435,
+      "line": 443,
       "section": "Macエフェクトページの描画負荷 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5367,7 +5523,7 @@
       "id": "be4f9098cdb6c3997543"
     },
     {
-      "line": 436,
+      "line": 444,
       "section": "Macエフェクトページの描画負荷 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5379,7 +5535,7 @@
       "id": "818cd221c4f8ee414b9b"
     },
     {
-      "line": 437,
+      "line": 445,
       "section": "Macエフェクトページの描画負荷 — 2026-10-26",
       "statuses": [
         "Next"
@@ -5391,7 +5547,7 @@
       "id": "7d9cf4be3924d3c1f108"
     },
     {
-      "line": 438,
+      "line": 446,
       "section": "Macエフェクトページの描画負荷 — 2026-10-26",
       "statuses": [
         "Pending"
@@ -5403,7 +5559,7 @@
       "id": "2765cf556486d920e995"
     },
     {
-      "line": 442,
+      "line": 450,
       "section": "エフェクトページの初回表示 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5420,7 +5576,7 @@
       "id": "2e791cb0e37b247a84c1"
     },
     {
-      "line": 443,
+      "line": 451,
       "section": "エフェクトページの初回表示 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5432,7 +5588,7 @@
       "id": "f368290ec151fde23708"
     },
     {
-      "line": 444,
+      "line": 452,
       "section": "エフェクトページの初回表示 — 2026-10-26",
       "statuses": [
         "Next"
@@ -5444,7 +5600,7 @@
       "id": "31287bbc401894fde38a"
     },
     {
-      "line": 445,
+      "line": 453,
       "section": "エフェクトページの初回表示 — 2026-10-26",
       "statuses": [
         "Pending"
@@ -5456,7 +5612,7 @@
       "id": "6de770fec277eae3766d"
     },
     {
-      "line": 449,
+      "line": 457,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5468,7 +5624,7 @@
       "id": "56ea5e83566680c4fa22"
     },
     {
-      "line": 451,
+      "line": 459,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5485,7 +5641,7 @@
       "id": "b9a0f3aa40590a411a53"
     },
     {
-      "line": 452,
+      "line": 460,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5497,7 +5653,7 @@
       "id": "f3da6ef0b119b6664456"
     },
     {
-      "line": 453,
+      "line": 461,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5509,7 +5665,7 @@
       "id": "ebe225aedbaddd92babf"
     },
     {
-      "line": 454,
+      "line": 462,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5521,7 +5677,7 @@
       "id": "283e6fe7560f6f95fc68"
     },
     {
-      "line": 455,
+      "line": 463,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5538,7 +5694,7 @@
       "id": "57b552fa067e8fd166c4"
     },
     {
-      "line": 456,
+      "line": 464,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Done"
@@ -5550,7 +5706,7 @@
       "id": "68cfa855bb7bcbb3b6e9"
     },
     {
-      "line": 457,
+      "line": 465,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Next"
@@ -5562,7 +5718,7 @@
       "id": "3fc15d89f6736d61b176"
     },
     {
-      "line": 458,
+      "line": 466,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Pending"
@@ -5574,7 +5730,7 @@
       "id": "3f71511de04e42f26b39"
     },
     {
-      "line": 459,
+      "line": 467,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Later"
@@ -5586,7 +5742,7 @@
       "id": "d2df56998e77c451bcf0"
     },
     {
-      "line": 460,
+      "line": 468,
       "section": "控えめなスペクトラル・トランジェント試作 — 2026-10-26",
       "statuses": [
         "Pending"
@@ -5598,7 +5754,7 @@
       "id": "a21b2dfe0cae2ef50877"
     },
     {
-      "line": 465,
+      "line": 473,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5615,7 +5771,7 @@
       "id": "a54025ba1dc353ace7be"
     },
     {
-      "line": 467,
+      "line": 475,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5632,7 +5788,7 @@
       "id": "76facbf1ae53a48a2596"
     },
     {
-      "line": 469,
+      "line": 477,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5649,7 +5805,7 @@
       "id": "6599baa97e787a7208e4"
     },
     {
-      "line": 471,
+      "line": 479,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5666,7 +5822,7 @@
       "id": "5269817ef84e398b2e8f"
     },
     {
-      "line": 472,
+      "line": 480,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5678,7 +5834,7 @@
       "id": "938b0d46c457a51b843a"
     },
     {
-      "line": 473,
+      "line": 481,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5690,7 +5846,7 @@
       "id": "65f99e7f823cf5c5dc98"
     },
     {
-      "line": 474,
+      "line": 482,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Next"
@@ -5702,7 +5858,7 @@
       "id": "149f77900197ea0ba2d0"
     },
     {
-      "line": 475,
+      "line": 483,
       "section": "受信スナップショット・永続化・UI反映経路 — 2026-10-25",
       "statuses": [
         "Pending"
@@ -5714,7 +5870,7 @@
       "id": "1d2f937a801d12cd06f7"
     },
     {
-      "line": 480,
+      "line": 488,
       "section": "不足チャンク要求の走査・生成・送信負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5731,7 +5887,7 @@
       "id": "025cf68925466a3f9b9f"
     },
     {
-      "line": 481,
+      "line": 489,
       "section": "不足チャンク要求の走査・生成・送信負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5743,7 +5899,7 @@
       "id": "1b1ad8cfa1b1832f1b50"
     },
     {
-      "line": 482,
+      "line": 490,
       "section": "不足チャンク要求の走査・生成・送信負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5755,7 +5911,7 @@
       "id": "6e8889aa022948c8d275"
     },
     {
-      "line": 483,
+      "line": 491,
       "section": "不足チャンク要求の走査・生成・送信負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5767,7 +5923,7 @@
       "id": "94b0e350cd962d19e2f9"
     },
     {
-      "line": 484,
+      "line": 492,
       "section": "不足チャンク要求の走査・生成・送信負荷 — 2026-10-25",
       "statuses": [
         "Pending"
@@ -5779,7 +5935,7 @@
       "id": "0fba35246681b5a33c28"
     },
     {
-      "line": 489,
+      "line": 497,
       "section": "大規模チャンク転送の保存負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5796,7 +5952,7 @@
       "id": "fc79072b03baf5d62a8f"
     },
     {
-      "line": 490,
+      "line": 498,
       "section": "大規模チャンク転送の保存負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5808,7 +5964,7 @@
       "id": "1b46613fcb57475e5e81"
     },
     {
-      "line": 491,
+      "line": 499,
       "section": "大規模チャンク転送の保存負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5820,7 +5976,7 @@
       "id": "9870a978bdd60a230d70"
     },
     {
-      "line": 492,
+      "line": 500,
       "section": "大規模チャンク転送の保存負荷 — 2026-10-25",
       "statuses": [
         "Done"
@@ -5832,7 +5988,7 @@
       "id": "707c89f410946791a6fe"
     },
     {
-      "line": 493,
+      "line": 501,
       "section": "大規模チャンク転送の保存負荷 — 2026-10-25",
       "statuses": [
         "Pending"
@@ -5844,7 +6000,7 @@
       "id": "af3e721862dd12b9091c"
     },
     {
-      "line": 498,
+      "line": 506,
       "section": "Chunk transfer actor ownership — 2026-10-24",
       "statuses": [
         "Done"
@@ -5861,7 +6017,7 @@
       "id": "29288fcd098750554c07"
     },
     {
-      "line": 499,
+      "line": 507,
       "section": "Chunk transfer actor ownership — 2026-10-24",
       "statuses": [
         "Done"
@@ -5873,7 +6029,7 @@
       "id": "cf63aa7eab211873d8d1"
     },
     {
-      "line": 500,
+      "line": 508,
       "section": "Chunk transfer actor ownership — 2026-10-24",
       "statuses": [
         "Done"
@@ -5885,7 +6041,7 @@
       "id": "0cf2c576e00682cb7be2"
     },
     {
-      "line": 501,
+      "line": 509,
       "section": "Chunk transfer actor ownership — 2026-10-24",
       "statuses": [
         "Pending"
@@ -5897,7 +6053,7 @@
       "id": "d3be693a0b739098f896"
     },
     {
-      "line": 506,
+      "line": 514,
       "section": "Validated chunk transfer snapshots — 2026-10-24",
       "statuses": [
         "Done"
@@ -5914,7 +6070,7 @@
       "id": "3f0e8755bf99ce12c1d5"
     },
     {
-      "line": 507,
+      "line": 515,
       "section": "Validated chunk transfer snapshots — 2026-10-24",
       "statuses": [
         "Done"
@@ -5926,7 +6082,7 @@
       "id": "2644bf6761cc8625c038"
     },
     {
-      "line": 508,
+      "line": 516,
       "section": "Validated chunk transfer snapshots — 2026-10-24",
       "statuses": [
         "Done"
@@ -5938,7 +6094,7 @@
       "id": "cef9b7658e4356fceca9"
     },
     {
-      "line": 509,
+      "line": 517,
       "section": "Validated chunk transfer snapshots — 2026-10-24",
       "statuses": [
         "Done",
@@ -5951,7 +6107,7 @@
       "id": "dbd3294e627500af3e58"
     },
     {
-      "line": 510,
+      "line": 518,
       "section": "Validated chunk transfer snapshots — 2026-10-24",
       "statuses": [
         "Pending"
@@ -5963,7 +6119,7 @@
       "id": "b5666ec63d49fcf24d1a"
     },
     {
-      "line": 515,
+      "line": 523,
       "section": "Monotonic gain acknowledgement and PCM startup qualification — 2026-10-22",
       "statuses": [
         "Done"
@@ -5980,7 +6136,7 @@
       "id": "1577ced662fd6fb72486"
     },
     {
-      "line": 516,
+      "line": 524,
       "section": "Monotonic gain acknowledgement and PCM startup qualification — 2026-10-22",
       "statuses": [
         "Done"
@@ -5992,7 +6148,7 @@
       "id": "bab5c8040a536c8402a7"
     },
     {
-      "line": 517,
+      "line": 525,
       "section": "Monotonic gain acknowledgement and PCM startup qualification — 2026-10-22",
       "statuses": [
         "Done"
@@ -6004,7 +6160,7 @@
       "id": "45d0479ae115da8e576f"
     },
     {
-      "line": 518,
+      "line": 526,
       "section": "Monotonic gain acknowledgement and PCM startup qualification — 2026-10-22",
       "statuses": [
         "Next"
@@ -6016,7 +6172,7 @@
       "id": "8f730b787c23f4652308"
     },
     {
-      "line": 519,
+      "line": 527,
       "section": "Monotonic gain acknowledgement and PCM startup qualification — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6028,7 +6184,7 @@
       "id": "9a06616a575f76714abf"
     },
     {
-      "line": 524,
+      "line": 532,
       "section": "Desktop fallback search memory lifecycle — 2026-10-22",
       "statuses": [
         "Done"
@@ -6045,7 +6201,7 @@
       "id": "333805b38568b000948d"
     },
     {
-      "line": 525,
+      "line": 533,
       "section": "Desktop fallback search memory lifecycle — 2026-10-22",
       "statuses": [
         "Done"
@@ -6057,7 +6213,7 @@
       "id": "20970bc1cba6a24931e2"
     },
     {
-      "line": 526,
+      "line": 534,
       "section": "Desktop fallback search memory lifecycle — 2026-10-22",
       "statuses": [
         "Done"
@@ -6069,7 +6225,7 @@
       "id": "26122eb90ba640b01a58"
     },
     {
-      "line": 527,
+      "line": 535,
       "section": "Desktop fallback search memory lifecycle — 2026-10-22",
       "statuses": [
         "Next"
@@ -6081,7 +6237,7 @@
       "id": "41ed18c8fdbfd44fa7d8"
     },
     {
-      "line": 528,
+      "line": 536,
       "section": "Desktop fallback search memory lifecycle — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6093,7 +6249,7 @@
       "id": "8f94dfa4cf9d82b4e4d5"
     },
     {
-      "line": 533,
+      "line": 541,
       "section": "Initial graph setup and compatible reload reuse — 2026-10-22",
       "statuses": [
         "Done"
@@ -6110,7 +6266,7 @@
       "id": "185cf0cff7550a034b19"
     },
     {
-      "line": 534,
+      "line": 542,
       "section": "Initial graph setup and compatible reload reuse — 2026-10-22",
       "statuses": [
         "Done"
@@ -6122,7 +6278,7 @@
       "id": "efe5a9d8ff458cd89e6e"
     },
     {
-      "line": 535,
+      "line": 543,
       "section": "Initial graph setup and compatible reload reuse — 2026-10-22",
       "statuses": [
         "Done"
@@ -6134,7 +6290,7 @@
       "id": "8bece13733a084b6f93f"
     },
     {
-      "line": 536,
+      "line": 544,
       "section": "Initial graph setup and compatible reload reuse — 2026-10-22",
       "statuses": [
         "Done"
@@ -6146,7 +6302,7 @@
       "id": "5d916dca4a89e5a79052"
     },
     {
-      "line": 537,
+      "line": 545,
       "section": "Initial graph setup and compatible reload reuse — 2026-10-22",
       "statuses": [
         "Next"
@@ -6158,7 +6314,7 @@
       "id": "c6847b427549d604d9cc"
     },
     {
-      "line": 538,
+      "line": 546,
       "section": "Initial graph setup and compatible reload reuse — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6170,7 +6326,7 @@
       "id": "c7d47326d44094af8901"
     },
     {
-      "line": 542,
+      "line": 550,
       "section": "Matched startup cost and retained render resources — 2026-10-22",
       "statuses": [
         "Done"
@@ -6187,7 +6343,7 @@
       "id": "a51ed952001679995d58"
     },
     {
-      "line": 543,
+      "line": 551,
       "section": "Matched startup cost and retained render resources — 2026-10-22",
       "statuses": [
         "Done"
@@ -6199,7 +6355,7 @@
       "id": "363f41ec4c2ab669b069"
     },
     {
-      "line": 544,
+      "line": 552,
       "section": "Matched startup cost and retained render resources — 2026-10-22",
       "statuses": [
         "Done",
@@ -6212,7 +6368,7 @@
       "id": "33e8343591a4150f7b41"
     },
     {
-      "line": 545,
+      "line": 553,
       "section": "Matched startup cost and retained render resources — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6224,7 +6380,7 @@
       "id": "33da6d4660c8471e6041"
     },
     {
-      "line": 549,
+      "line": 557,
       "section": "Connected audio-thread protection — 2026-10-22",
       "statuses": [
         "Done"
@@ -6247,7 +6403,7 @@
       "id": "bf6cede7c6fde5f2573b"
     },
     {
-      "line": 550,
+      "line": 558,
       "section": "Connected audio-thread protection — 2026-10-22",
       "statuses": [
         "Done"
@@ -6259,7 +6415,7 @@
       "id": "99d538f2702e4bd2043a"
     },
     {
-      "line": 551,
+      "line": 559,
       "section": "Connected audio-thread protection — 2026-10-22",
       "statuses": [
         "Done"
@@ -6271,7 +6427,7 @@
       "id": "2899d6e8ecaea8b3069d"
     },
     {
-      "line": 552,
+      "line": 560,
       "section": "Connected audio-thread protection — 2026-10-22",
       "statuses": [
         "Done"
@@ -6283,7 +6439,7 @@
       "id": "7c8c1e8c6e7e68a2ebe2"
     },
     {
-      "line": 553,
+      "line": 561,
       "section": "Connected audio-thread protection — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6295,7 +6451,7 @@
       "id": "acbaf0df3bc1a7ba5827"
     },
     {
-      "line": 557,
+      "line": 565,
       "section": "Shared audio-thread gain stage — 2026-10-22",
       "statuses": [
         "Done"
@@ -6312,7 +6468,7 @@
       "id": "24ac5d99d785387c2625"
     },
     {
-      "line": 558,
+      "line": 566,
       "section": "Shared audio-thread gain stage — 2026-10-22",
       "statuses": [
         "Done"
@@ -6324,7 +6480,7 @@
       "id": "3105628f15679e055a63"
     },
     {
-      "line": 559,
+      "line": 567,
       "section": "Shared audio-thread gain stage — 2026-10-22",
       "statuses": [
         "Done"
@@ -6336,7 +6492,7 @@
       "id": "282dffdaaf1c19ba9ead"
     },
     {
-      "line": 560,
+      "line": 568,
       "section": "Shared audio-thread gain stage — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6348,7 +6504,7 @@
       "id": "0323858a50d7fcfeff4a"
     },
     {
-      "line": 564,
+      "line": 572,
       "section": "Desktop automatic-repair restart coordination — 2026-10-22",
       "statuses": [
         "Done"
@@ -6360,7 +6516,7 @@
       "id": "a59f9fe93b15ed0dc6ba"
     },
     {
-      "line": 565,
+      "line": 573,
       "section": "Desktop automatic-repair restart coordination — 2026-10-22",
       "statuses": [
         "Pending"
@@ -6372,7 +6528,7 @@
       "id": "247143ce3094e5994a74"
     },
     {
-      "line": 569,
+      "line": 577,
       "section": "Foreground track-end follow-up — 2026-10-21",
       "statuses": [
         "Done"
@@ -6384,7 +6540,7 @@
       "id": "d6c5bf91d7fa20283f2b"
     },
     {
-      "line": 570,
+      "line": 578,
       "section": "Foreground track-end follow-up — 2026-10-21",
       "statuses": [
         "Done"
@@ -6401,7 +6557,7 @@
       "id": "d91dffa529c9365742b5"
     },
     {
-      "line": 571,
+      "line": 579,
       "section": "Foreground track-end follow-up — 2026-10-21",
       "statuses": [
         "Pending"
@@ -6413,7 +6569,7 @@
       "id": "585b07af9a481adbd9f2"
     },
     {
-      "line": 575,
+      "line": 583,
       "section": "Original source information in track details — 2026-10-21",
       "statuses": [
         "Done"
@@ -6425,7 +6581,7 @@
       "id": "dc9f3a8c639a2c5a012c"
     },
     {
-      "line": 576,
+      "line": 584,
       "section": "Original source information in track details — 2026-10-21",
       "statuses": [
         "Done"
@@ -6442,7 +6598,7 @@
       "id": "6cb69d620a270e3298ed"
     },
     {
-      "line": 577,
+      "line": 585,
       "section": "Original source information in track details — 2026-10-21",
       "statuses": [
         "Pending"
@@ -6454,7 +6610,7 @@
       "id": "fda4742ce94709ac662c"
     },
     {
-      "line": 581,
+      "line": 589,
       "section": "Desktop CD-import mono / meter parity — 2026-10-21",
       "statuses": [
         "Done"
@@ -6466,7 +6622,7 @@
       "id": "74e3a3374039b5153763"
     },
     {
-      "line": 582,
+      "line": 590,
       "section": "Desktop CD-import mono / meter parity — 2026-10-21",
       "statuses": [
         "Done"
@@ -6478,7 +6634,7 @@
       "id": "d03ae767aff7c4b01c42"
     },
     {
-      "line": 583,
+      "line": 591,
       "section": "Desktop CD-import mono / meter parity — 2026-10-21",
       "statuses": [
         "Done"
@@ -6490,7 +6646,7 @@
       "id": "c00c69ce48025871302a"
     },
     {
-      "line": 584,
+      "line": 592,
       "section": "Desktop CD-import mono / meter parity — 2026-10-21",
       "statuses": [
         "Pending"
@@ -6502,7 +6658,7 @@
       "id": "134ab45481df1a805d6d"
     },
     {
-      "line": 588,
+      "line": 596,
       "section": "CD-import meter / effect availability recovery — 2026-10-21",
       "statuses": [
         "Done"
@@ -6514,7 +6670,7 @@
       "id": "69f7efb105b272bfc48c"
     },
     {
-      "line": 589,
+      "line": 597,
       "section": "CD-import meter / effect availability recovery — 2026-10-21",
       "statuses": [
         "Done"
@@ -6531,7 +6687,7 @@
       "id": "9fa2420170dbc7ed0eb5"
     },
     {
-      "line": 590,
+      "line": 598,
       "section": "CD-import meter / effect availability recovery — 2026-10-21",
       "statuses": [
         "Pending"
@@ -6543,7 +6699,7 @@
       "id": "e5b93edaa9b394b976fd"
     },
     {
-      "line": 594,
+      "line": 602,
       "section": "Mobile VU response / Desktop reference — 2026-10-20",
       "statuses": [
         "Done"
@@ -6555,7 +6711,7 @@
       "id": "ff9bcc2d72a8d2b2e222"
     },
     {
-      "line": 595,
+      "line": 603,
       "section": "Mobile VU response / Desktop reference — 2026-10-20",
       "statuses": [
         "Done"
@@ -6572,7 +6728,7 @@
       "id": "dbc66e0b7325e28fa2a2"
     },
     {
-      "line": 596,
+      "line": 604,
       "section": "Mobile VU response / Desktop reference — 2026-10-20",
       "statuses": [
         "Pending"
@@ -6584,7 +6740,7 @@
       "id": "1207f089fb8efc82639c"
     },
     {
-      "line": 600,
+      "line": 608,
       "section": "Release 1.0.7 — 2026-10-20",
       "statuses": [
         "Done"
@@ -6596,7 +6752,7 @@
       "id": "92f0512424239194be0d"
     },
     {
-      "line": 601,
+      "line": 609,
       "section": "Release 1.0.7 — 2026-10-20",
       "statuses": [
         "Done"
@@ -6613,7 +6769,7 @@
       "id": "42bc43d90b4611ada9b3"
     },
     {
-      "line": 602,
+      "line": 610,
       "section": "Release 1.0.7 — 2026-10-20",
       "statuses": [
         "Pending"
@@ -6625,7 +6781,7 @@
       "id": "c7893c8310440c499265"
     },
     {
-      "line": 606,
+      "line": 614,
       "section": "Mac effect-rack layout coordination — 2026-10-20",
       "statuses": [
         "Done"
@@ -6637,7 +6793,7 @@
       "id": "2f4af98254051123b7ed"
     },
     {
-      "line": 607,
+      "line": 615,
       "section": "Mac effect-rack layout coordination — 2026-10-20",
       "statuses": [
         "Done"
@@ -6649,7 +6805,7 @@
       "id": "5925da92e73695a10267"
     },
     {
-      "line": 608,
+      "line": 616,
       "section": "Mac effect-rack layout coordination — 2026-10-20",
       "statuses": [
         "Pending"
@@ -6661,7 +6817,7 @@
       "id": "764901e95588c335d940"
     },
     {
-      "line": 612,
+      "line": 620,
       "section": "Mac / iPhone track-end ownership parity — 2026-10-20",
       "statuses": [
         "Done"
@@ -6673,7 +6829,7 @@
       "id": "7c080a810cf9ec33ed0c"
     },
     {
-      "line": 613,
+      "line": 621,
       "section": "Mac / iPhone track-end ownership parity — 2026-10-20",
       "statuses": [
         "Done"
@@ -6685,7 +6841,7 @@
       "id": "d42e311bd9168135a599"
     },
     {
-      "line": 614,
+      "line": 622,
       "section": "Mac / iPhone track-end ownership parity — 2026-10-20",
       "statuses": [
         "Done"
@@ -6702,7 +6858,7 @@
       "id": "ab61a30f46b0af20702d"
     },
     {
-      "line": 615,
+      "line": 623,
       "section": "Mac / iPhone track-end ownership parity — 2026-10-20",
       "statuses": [
         "Pending"
@@ -6714,7 +6870,7 @@
       "id": "1da713e5cc62676e6de1"
     },
     {
-      "line": 619,
+      "line": 627,
       "section": "Track-end follow-up: retained EOF and prepared handoff — 2026-10-20",
       "statuses": [
         "Done"
@@ -6726,7 +6882,7 @@
       "id": "e5d910d99d9b4a80dac2"
     },
     {
-      "line": 620,
+      "line": 628,
       "section": "Track-end follow-up: retained EOF and prepared handoff — 2026-10-20",
       "statuses": [
         "Done"
@@ -6738,7 +6894,7 @@
       "id": "c8e3f670f520a5f25e6d"
     },
     {
-      "line": 621,
+      "line": 629,
       "section": "Track-end follow-up: retained EOF and prepared handoff — 2026-10-20",
       "statuses": [
         "Done"
@@ -6755,7 +6911,7 @@
       "id": "0b52e750afef5dc0f448"
     },
     {
-      "line": 622,
+      "line": 630,
       "section": "Track-end follow-up: retained EOF and prepared handoff — 2026-10-20",
       "statuses": [
         "Pending"
@@ -6767,7 +6923,7 @@
       "id": "608a7f142c825dfadcb5"
     },
     {
-      "line": 626,
+      "line": 634,
       "section": "Track-end continuity after other-app audio — 2026-10-19",
       "statuses": [
         "Done"
@@ -6779,7 +6935,7 @@
       "id": "32c92ab4256772ed4db1"
     },
     {
-      "line": 627,
+      "line": 635,
       "section": "Track-end continuity after other-app audio — 2026-10-19",
       "statuses": [
         "Done"
@@ -6796,7 +6952,7 @@
       "id": "aca31da73358afb0d17f"
     },
     {
-      "line": 628,
+      "line": 636,
       "section": "Track-end continuity after other-app audio — 2026-10-19",
       "statuses": [
         "Pending"
@@ -6808,7 +6964,7 @@
       "id": "3ff18d3d198a6437c1e9"
     },
     {
-      "line": 632,
+      "line": 640,
       "section": "Mobile settings tabs — 2026-10-19",
       "statuses": [
         "Done"
@@ -6820,7 +6976,7 @@
       "id": "f6a02a00ed7762a3009a"
     },
     {
-      "line": 634,
+      "line": 642,
       "section": "Mobile settings tabs — 2026-10-19",
       "statuses": [
         "Done"
@@ -6832,7 +6988,7 @@
       "id": "dec66cb490b440e1fddf"
     },
     {
-      "line": 635,
+      "line": 643,
       "section": "Mobile settings tabs — 2026-10-19",
       "statuses": [
         "Done"
@@ -6869,7 +7025,7 @@
       "id": "f20b0e5f3b2c087a693e"
     },
     {
-      "line": 636,
+      "line": 644,
       "section": "Mobile settings tabs — 2026-10-19",
       "statuses": [
         "Pending"
@@ -6881,7 +7037,7 @@
       "id": "0d37b1dbf09bef2dc430"
     },
     {
-      "line": 640,
+      "line": 648,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Done"
@@ -6902,7 +7058,7 @@
       "id": "346b936c6eec908bfa1b"
     },
     {
-      "line": 641,
+      "line": 649,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Done"
@@ -6914,7 +7070,7 @@
       "id": "6aa0e6baabbcf2be7083"
     },
     {
-      "line": 642,
+      "line": 650,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Done"
@@ -6926,7 +7082,7 @@
       "id": "a66e2305636097933cbe"
     },
     {
-      "line": 643,
+      "line": 651,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Done"
@@ -6943,7 +7099,7 @@
       "id": "0e490a529317b812095c"
     },
     {
-      "line": 644,
+      "line": 652,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Done"
@@ -6955,7 +7111,7 @@
       "id": "148f24c4244722da43ce"
     },
     {
-      "line": 645,
+      "line": 653,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Later"
@@ -6967,7 +7123,7 @@
       "id": "d8518426d717ad9c4b40"
     },
     {
-      "line": 646,
+      "line": 654,
       "section": "Effect tails and latency-change protection — 2026-10-19",
       "statuses": [
         "Pending"
@@ -6979,7 +7135,7 @@
       "id": "892b09eb7f36445e56f9"
     },
     {
-      "line": 650,
+      "line": 658,
       "section": "CPU / Metal upsampling comparison — 2026-10-19",
       "statuses": [
         "Done"
@@ -6991,7 +7147,7 @@
       "id": "831caddef859a66415a0"
     },
     {
-      "line": 651,
+      "line": 659,
       "section": "CPU / Metal upsampling comparison — 2026-10-19",
       "statuses": [
         "Done"
@@ -7008,7 +7164,7 @@
       "id": "3d4583d20649a73b54be"
     },
     {
-      "line": 652,
+      "line": 660,
       "section": "CPU / Metal upsampling comparison — 2026-10-19",
       "statuses": [
         "Done"
@@ -7020,7 +7176,7 @@
       "id": "457da3b0242e19e132b6"
     },
     {
-      "line": 653,
+      "line": 661,
       "section": "CPU / Metal upsampling comparison — 2026-10-19",
       "statuses": [
         "Done"
@@ -7037,7 +7193,7 @@
       "id": "fa66b42152ec4ca2c193"
     },
     {
-      "line": 654,
+      "line": 662,
       "section": "CPU / Metal upsampling comparison — 2026-10-19",
       "statuses": [
         "Later"
@@ -7049,7 +7205,7 @@
       "id": "a036b7dea0f6318d8622"
     },
     {
-      "line": 655,
+      "line": 663,
       "section": "CPU / Metal upsampling comparison — 2026-10-19",
       "statuses": [
         "Pending"
@@ -7061,7 +7217,7 @@
       "id": "b1efd3448dc164fd2137"
     },
     {
-      "line": 659,
+      "line": 667,
       "section": "Mac transport and late-analysis parity — 2026-10-19",
       "statuses": [
         "Done"
@@ -7073,7 +7229,7 @@
       "id": "0220c841d5e10aaa33d9"
     },
     {
-      "line": 660,
+      "line": 668,
       "section": "Mac transport and late-analysis parity — 2026-10-19",
       "statuses": [
         "Done"
@@ -7085,7 +7241,7 @@
       "id": "4bb973ca51b0cb28b35d"
     },
     {
-      "line": 661,
+      "line": 669,
       "section": "Mac transport and late-analysis parity — 2026-10-19",
       "statuses": [
         "Done"
@@ -7102,7 +7258,7 @@
       "id": "730f9815909270355287"
     },
     {
-      "line": 662,
+      "line": 670,
       "section": "Mac transport and late-analysis parity — 2026-10-19",
       "statuses": [
         "Done"
@@ -7119,7 +7275,7 @@
       "id": "458eface59e798f86708"
     },
     {
-      "line": 663,
+      "line": 671,
       "section": "Mac transport and late-analysis parity — 2026-10-19",
       "statuses": [
         "Pending"
@@ -7131,7 +7287,7 @@
       "id": "ceaac89aa838e7b05923"
     },
     {
-      "line": 664,
+      "line": 672,
       "section": "Mac transport and late-analysis parity — 2026-10-19",
       "statuses": [
         "Done"
@@ -7148,7 +7304,7 @@
       "id": "42a7fc2be9954ac20722"
     },
     {
-      "line": 668,
+      "line": 676,
       "section": "Foreground recovery after other-app audio — 2026-10-19",
       "statuses": [
         "Done"
@@ -7160,7 +7316,7 @@
       "id": "dada2195351db7a6dd1a"
     },
     {
-      "line": 669,
+      "line": 677,
       "section": "Foreground recovery after other-app audio — 2026-10-19",
       "statuses": [
         "Done"
@@ -7177,7 +7333,7 @@
       "id": "f28085d0e11fd741ced5"
     },
     {
-      "line": 670,
+      "line": 678,
       "section": "Foreground recovery after other-app audio — 2026-10-19",
       "statuses": [
         "Pending"
@@ -7189,7 +7345,7 @@
       "id": "5a4b14669a9fd39ffc49"
     },
     {
-      "line": 674,
+      "line": 682,
       "section": "Destructive playback shutdown — 2026-10-18",
       "statuses": [
         "Done"
@@ -7201,7 +7357,7 @@
       "id": "4423e690feca72a98cfb"
     },
     {
-      "line": 675,
+      "line": 683,
       "section": "Destructive playback shutdown — 2026-10-18",
       "statuses": [
         "Done"
@@ -7218,7 +7374,7 @@
       "id": "02d749f497a7281a09a9"
     },
     {
-      "line": 676,
+      "line": 684,
       "section": "Destructive playback shutdown — 2026-10-18",
       "statuses": [
         "Done"
@@ -7235,7 +7391,7 @@
       "id": "11c43b03077cfe173979"
     },
     {
-      "line": 677,
+      "line": 685,
       "section": "Destructive playback shutdown — 2026-10-18",
       "statuses": [
         "Done"
@@ -7252,7 +7408,7 @@
       "id": "58015950888e53e7c46f"
     },
     {
-      "line": 678,
+      "line": 686,
       "section": "Destructive playback shutdown — 2026-10-18",
       "statuses": [
         "Pending"
@@ -7264,7 +7420,7 @@
       "id": "320126eccee4951e159b"
     },
     {
-      "line": 682,
+      "line": 690,
       "section": "Pastel desktop parity and dial detail — 2026-10-18",
       "statuses": [
         "Done"
@@ -7276,7 +7432,7 @@
       "id": "56bd026f07a141e9b37d"
     },
     {
-      "line": 683,
+      "line": 691,
       "section": "Pastel desktop parity and dial detail — 2026-10-18",
       "statuses": [
         "Done"
@@ -7288,7 +7444,7 @@
       "id": "75ef0d2932175103fcb4"
     },
     {
-      "line": 684,
+      "line": 692,
       "section": "Pastel desktop parity and dial detail — 2026-10-18",
       "statuses": [
         "Done"
@@ -7300,7 +7456,7 @@
       "id": "729f850756f561ac2bc6"
     },
     {
-      "line": 685,
+      "line": 693,
       "section": "Pastel desktop parity and dial detail — 2026-10-18",
       "statuses": [
         "Done"
@@ -7317,7 +7473,7 @@
       "id": "72751c0dbc8f279f9e69"
     },
     {
-      "line": 686,
+      "line": 694,
       "section": "Pastel desktop parity and dial detail — 2026-10-18",
       "statuses": [
         "Pending"
@@ -7329,7 +7485,7 @@
       "id": "e5d6777f2c210745a107"
     },
     {
-      "line": 690,
+      "line": 698,
       "section": "Mobile pastel appearance — 2026-10-18",
       "statuses": [
         "Done"
@@ -7341,7 +7497,7 @@
       "id": "ffcf62c85269dc9ba602"
     },
     {
-      "line": 691,
+      "line": 699,
       "section": "Mobile pastel appearance — 2026-10-18",
       "statuses": [
         "Done"
@@ -7358,7 +7514,7 @@
       "id": "4e0c1830df627c6c8fb3"
     },
     {
-      "line": 692,
+      "line": 700,
       "section": "Mobile pastel appearance — 2026-10-18",
       "statuses": [
         "Done"
@@ -7375,7 +7531,7 @@
       "id": "5c28bdbaf3cc7bbe2e98"
     },
     {
-      "line": 693,
+      "line": 701,
       "section": "Mobile pastel appearance — 2026-10-18",
       "statuses": [
         "Pending"
@@ -7387,7 +7543,7 @@
       "id": "a9067f840ca64381af4b"
     },
     {
-      "line": 698,
+      "line": 706,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7399,7 +7555,7 @@
       "id": "edda7acb3d59f5364a60"
     },
     {
-      "line": 699,
+      "line": 707,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7411,7 +7567,7 @@
       "id": "56f816ea5de4833027c7"
     },
     {
-      "line": 700,
+      "line": 708,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7428,7 +7584,7 @@
       "id": "f09181448186e73ee835"
     },
     {
-      "line": 701,
+      "line": 709,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7445,7 +7601,7 @@
       "id": "f9fa3e0767fba63b6d8d"
     },
     {
-      "line": 702,
+      "line": 710,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7462,7 +7618,7 @@
       "id": "6efa469aac6d067d8630"
     },
     {
-      "line": 703,
+      "line": 711,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7479,7 +7635,7 @@
       "id": "7bf37f1625f268a4c673"
     },
     {
-      "line": 704,
+      "line": 712,
       "section": "iPhone speaker playback continuity — 2026-10-17",
       "statuses": [
         "Pending"
@@ -7491,7 +7647,7 @@
       "id": "ef8c4ed886b4ef731f60"
     },
     {
-      "line": 708,
+      "line": 716,
       "section": "Preparation failure diagnostics — 2026-10-17",
       "statuses": [
         "Done"
@@ -7503,7 +7659,7 @@
       "id": "50ffdbb4311133a6da70"
     },
     {
-      "line": 709,
+      "line": 717,
       "section": "Preparation failure diagnostics — 2026-10-17",
       "statuses": [
         "Done"
@@ -7515,7 +7671,7 @@
       "id": "b1375fa26026c282c10b"
     },
     {
-      "line": 710,
+      "line": 718,
       "section": "Preparation failure diagnostics — 2026-10-17",
       "statuses": [
         "Done"
@@ -7532,7 +7688,7 @@
       "id": "fd94c402ab3addf1a186"
     },
     {
-      "line": 711,
+      "line": 719,
       "section": "Preparation failure diagnostics — 2026-10-17",
       "statuses": [
         "Pending"
@@ -7544,7 +7700,7 @@
       "id": "50f06cec491d5f941e43"
     },
     {
-      "line": 715,
+      "line": 723,
       "section": "Effect ON/OFF protection — 2026-10-17",
       "statuses": [
         "Done"
@@ -7556,7 +7712,7 @@
       "id": "ff39c61dd04650a1323e"
     },
     {
-      "line": 716,
+      "line": 724,
       "section": "Effect ON/OFF protection — 2026-10-17",
       "statuses": [
         "Done"
@@ -7568,7 +7724,7 @@
       "id": "0f3122417b421ddfb7dc"
     },
     {
-      "line": 717,
+      "line": 725,
       "section": "Effect ON/OFF protection — 2026-10-17",
       "statuses": [
         "Done"
@@ -7585,7 +7741,7 @@
       "id": "e532731d8b27c2453163"
     },
     {
-      "line": 718,
+      "line": 726,
       "section": "Effect ON/OFF protection — 2026-10-17",
       "statuses": [
         "Done"
@@ -7597,7 +7753,7 @@
       "id": "eb2e8a8d4fe113cfb2ef"
     },
     {
-      "line": 719,
+      "line": 727,
       "section": "Effect ON/OFF protection — 2026-10-17",
       "statuses": [
         "Pending"
@@ -7609,7 +7765,7 @@
       "id": "dcf49f42d2d37e244c74"
     },
     {
-      "line": 720,
+      "line": 728,
       "section": "Effect ON/OFF protection — 2026-10-17",
       "statuses": [
         "Later"
@@ -7621,7 +7777,7 @@
       "id": "ede25d91cd3fefb97871"
     },
     {
-      "line": 724,
+      "line": 732,
       "section": "Effect parameter parity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7633,7 +7789,7 @@
       "id": "7270b788dba1ef6f76ab"
     },
     {
-      "line": 725,
+      "line": 733,
       "section": "Effect parameter parity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7650,7 +7806,7 @@
       "id": "1703b46ac6b052af8a02"
     },
     {
-      "line": 726,
+      "line": 734,
       "section": "Effect parameter parity — 2026-10-17",
       "statuses": [
         "Done"
@@ -7667,7 +7823,7 @@
       "id": "f8662199170385647eb6"
     },
     {
-      "line": 727,
+      "line": 735,
       "section": "Effect parameter parity — 2026-10-17",
       "statuses": [
         "Pending"
@@ -7679,7 +7835,7 @@
       "id": "cf0016b13cfa375946b3"
     },
     {
-      "line": 728,
+      "line": 736,
       "section": "Effect parameter parity — 2026-10-17",
       "statuses": [
         "Later"
@@ -7691,7 +7847,7 @@
       "id": "a0cb6c6b237bafca1de3"
     },
     {
-      "line": 732,
+      "line": 740,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Done"
@@ -7703,7 +7859,7 @@
       "id": "ea177183b64e70769fcd"
     },
     {
-      "line": 733,
+      "line": 741,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Done"
@@ -7715,7 +7871,7 @@
       "id": "2b3035a864409023761e"
     },
     {
-      "line": 734,
+      "line": 742,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Done"
@@ -7732,7 +7888,7 @@
       "id": "537758f77dcda8ea01e6"
     },
     {
-      "line": 735,
+      "line": 743,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Done"
@@ -7749,7 +7905,7 @@
       "id": "27c032e085161e461ea2"
     },
     {
-      "line": 736,
+      "line": 744,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Done"
@@ -7761,7 +7917,7 @@
       "id": "3b01c165008fad6e6645"
     },
     {
-      "line": 737,
+      "line": 745,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Pending"
@@ -7776,7 +7932,7 @@
       "id": "deaf257f3a46a3c0caab"
     },
     {
-      "line": 738,
+      "line": 746,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Pending"
@@ -7788,7 +7944,7 @@
       "id": "323b11a8b9571eb30544"
     },
     {
-      "line": 739,
+      "line": 747,
       "section": "Audio fidelity policy — 2026-10-17",
       "statuses": [
         "Later"
@@ -7800,7 +7956,7 @@
       "id": "de7dede55b6766cb91e4"
     },
     {
-      "line": 744,
+      "line": 752,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7812,7 +7968,7 @@
       "id": "e5da5d0c58cbd8a91879"
     },
     {
-      "line": 745,
+      "line": 753,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7824,7 +7980,7 @@
       "id": "d3f79762c2f286423c61"
     },
     {
-      "line": 746,
+      "line": 754,
       "section": "Appearance",
       "statuses": [
         "Pending"
@@ -7836,7 +7992,7 @@
       "id": "45b2cb27366582e4277d"
     },
     {
-      "line": 747,
+      "line": 755,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7848,7 +8004,7 @@
       "id": "6b4bb266224c5112f9dd"
     },
     {
-      "line": 748,
+      "line": 756,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7860,7 +8016,7 @@
       "id": "4e37a926aac450236149"
     },
     {
-      "line": 749,
+      "line": 757,
       "section": "Appearance",
       "statuses": [
         "Pending"
@@ -7872,7 +8028,7 @@
       "id": "29ca8f48cf45ad36a9e2"
     },
     {
-      "line": 750,
+      "line": 758,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7884,7 +8040,7 @@
       "id": "e51ef16295b32fcb29f9"
     },
     {
-      "line": 751,
+      "line": 759,
       "section": "Appearance",
       "statuses": [
         "Pending"
@@ -7896,7 +8052,7 @@
       "id": "59b26162ec5fc7e65ee7"
     },
     {
-      "line": 752,
+      "line": 760,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7908,7 +8064,7 @@
       "id": "886a82718c7e835cd704"
     },
     {
-      "line": 753,
+      "line": 761,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7920,7 +8076,7 @@
       "id": "a06652d7ca4926a9ac14"
     },
     {
-      "line": 754,
+      "line": 762,
       "section": "Appearance",
       "statuses": [
         "Pending"
@@ -7932,7 +8088,7 @@
       "id": "c7631c1bc0e8cee25a4e"
     },
     {
-      "line": 755,
+      "line": 763,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7944,7 +8100,7 @@
       "id": "48185300b441ac047416"
     },
     {
-      "line": 756,
+      "line": 764,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7956,7 +8112,7 @@
       "id": "1b1277d4dbc088f17ab9"
     },
     {
-      "line": 757,
+      "line": 765,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7968,7 +8124,7 @@
       "id": "32f87421aa0fb418f851"
     },
     {
-      "line": 758,
+      "line": 766,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7980,7 +8136,7 @@
       "id": "8009b415c648db704ebc"
     },
     {
-      "line": 759,
+      "line": 767,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -7992,7 +8148,7 @@
       "id": "217cbfcb37cb380fac0f"
     },
     {
-      "line": 760,
+      "line": 768,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8004,7 +8160,7 @@
       "id": "b3a5f8058d88f2ea820d"
     },
     {
-      "line": 761,
+      "line": 769,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8016,7 +8172,7 @@
       "id": "ea66bee9715c4db482b1"
     },
     {
-      "line": 762,
+      "line": 770,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8028,7 +8184,7 @@
       "id": "d9125c301c7113e61df1"
     },
     {
-      "line": 763,
+      "line": 771,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8040,7 +8196,7 @@
       "id": "d308e40e7eeba09f7192"
     },
     {
-      "line": 764,
+      "line": 772,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8052,7 +8208,7 @@
       "id": "140ad58096fba3b53e08"
     },
     {
-      "line": 765,
+      "line": 773,
       "section": "Appearance",
       "statuses": [
         "Pending"
@@ -8064,7 +8220,7 @@
       "id": "a5a67c0aaa37adaab6be"
     },
     {
-      "line": 767,
+      "line": 775,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8076,7 +8232,7 @@
       "id": "6179c024b6858a4c4d3a"
     },
     {
-      "line": 768,
+      "line": 776,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8088,7 +8244,7 @@
       "id": "4a0c866716f7995d327b"
     },
     {
-      "line": 769,
+      "line": 777,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8105,7 +8261,7 @@
       "id": "d6c7c408d1ea0c164beb"
     },
     {
-      "line": 770,
+      "line": 778,
       "section": "Appearance",
       "statuses": [
         "Done"
@@ -8122,7 +8278,7 @@
       "id": "796b17d0716351ab3947"
     },
     {
-      "line": 771,
+      "line": 779,
       "section": "Appearance",
       "statuses": [
         "Pending"
@@ -8134,7 +8290,7 @@
       "id": "6218276de8c0fd7fc1c1"
     },
     {
-      "line": 775,
+      "line": 783,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8151,7 +8307,7 @@
       "id": "dc8860649de64dc7303f"
     },
     {
-      "line": 776,
+      "line": 784,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8163,7 +8319,7 @@
       "id": "9cb1b837c5eb31cff415"
     },
     {
-      "line": 778,
+      "line": 786,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8175,7 +8331,7 @@
       "id": "ea1d748ecad03566fd77"
     },
     {
-      "line": 779,
+      "line": 787,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8187,7 +8343,7 @@
       "id": "67352859305f4c6f6470"
     },
     {
-      "line": 781,
+      "line": 789,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8204,7 +8360,7 @@
       "id": "8c0c86526c03147cb52f"
     },
     {
-      "line": 782,
+      "line": 790,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8216,7 +8372,7 @@
       "id": "83d9662a2db1453c237f"
     },
     {
-      "line": 784,
+      "line": 792,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8228,7 +8384,7 @@
       "id": "dc076592dda4a464f74c"
     },
     {
-      "line": 785,
+      "line": 793,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8240,7 +8396,7 @@
       "id": "a8e4f7812de4aedd4350"
     },
     {
-      "line": 786,
+      "line": 794,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8252,7 +8408,7 @@
       "id": "c04a317cb04b3e4cad06"
     },
     {
-      "line": 787,
+      "line": 795,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8264,7 +8420,7 @@
       "id": "008a6a8aab1483b94b67"
     },
     {
-      "line": 788,
+      "line": 796,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8276,7 +8432,7 @@
       "id": "00cf1cfc9840ab950eaa"
     },
     {
-      "line": 789,
+      "line": 797,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8288,7 +8444,7 @@
       "id": "350e94a1cb5b9daaa989"
     },
     {
-      "line": 790,
+      "line": 798,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8300,7 +8456,7 @@
       "id": "347b384e47102a22487c"
     },
     {
-      "line": 791,
+      "line": 799,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8312,7 +8468,7 @@
       "id": "de4a7f14052a98304094"
     },
     {
-      "line": 792,
+      "line": 800,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8329,7 +8485,7 @@
       "id": "38b780540d219f67f2e5"
     },
     {
-      "line": 793,
+      "line": 801,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8346,7 +8502,7 @@
       "id": "b749cb21acddd75568c1"
     },
     {
-      "line": 794,
+      "line": 802,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Later"
@@ -8358,7 +8514,7 @@
       "id": "f0c57e73c4be14ebc8e7"
     },
     {
-      "line": 795,
+      "line": 803,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8370,7 +8526,7 @@
       "id": "d5d6a87d4834f136034b"
     },
     {
-      "line": 796,
+      "line": 804,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8387,7 +8543,7 @@
       "id": "eae4ff663733f736390c"
     },
     {
-      "line": 797,
+      "line": 805,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8404,7 +8560,7 @@
       "id": "3be50895bc62a0851af5"
     },
     {
-      "line": 798,
+      "line": 806,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8416,7 +8572,7 @@
       "id": "4b3722419969c24c56a2"
     },
     {
-      "line": 799,
+      "line": 807,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8428,7 +8584,7 @@
       "id": "9905ab47b92016d45816"
     },
     {
-      "line": 800,
+      "line": 808,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8445,7 +8601,7 @@
       "id": "7cbabcc616aa45ea0000"
     },
     {
-      "line": 801,
+      "line": 809,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8457,7 +8613,7 @@
       "id": "78baa2beb47854e59f57"
     },
     {
-      "line": 802,
+      "line": 810,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8474,7 +8630,7 @@
       "id": "8583c18a1826002706d0"
     },
     {
-      "line": 803,
+      "line": 811,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8491,7 +8647,7 @@
       "id": "df14e753f8d4279bf1af"
     },
     {
-      "line": 804,
+      "line": 812,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8503,7 +8659,7 @@
       "id": "f6101f1bfaa00aba3719"
     },
     {
-      "line": 805,
+      "line": 813,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8515,7 +8671,7 @@
       "id": "0ca51db05e1c773ee946"
     },
     {
-      "line": 806,
+      "line": 814,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8532,7 +8688,7 @@
       "id": "9815b24f0b8677676ec6"
     },
     {
-      "line": 807,
+      "line": 815,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8544,7 +8700,7 @@
       "id": "d9fb1f4edeb75ccd5bcb"
     },
     {
-      "line": 808,
+      "line": 816,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8556,7 +8712,7 @@
       "id": "5bc9cb134bb47833bc32"
     },
     {
-      "line": 809,
+      "line": 817,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8568,7 +8724,7 @@
       "id": "737fb2865b5cacea5690"
     },
     {
-      "line": 810,
+      "line": 818,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8580,7 +8736,7 @@
       "id": "ec5b8cd00b845eea884c"
     },
     {
-      "line": 811,
+      "line": 819,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8592,7 +8748,7 @@
       "id": "6dd4e5e58c57c7b6e444"
     },
     {
-      "line": 812,
+      "line": 820,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8609,7 +8765,7 @@
       "id": "52b46d8a820153b8a61b"
     },
     {
-      "line": 813,
+      "line": 821,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8626,7 +8782,7 @@
       "id": "4eb2f7b724b4e1158a69"
     },
     {
-      "line": 814,
+      "line": 822,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8638,7 +8794,7 @@
       "id": "97c833642e25763025fe"
     },
     {
-      "line": 815,
+      "line": 823,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8655,7 +8811,7 @@
       "id": "916698ae622dc98c8c76"
     },
     {
-      "line": 816,
+      "line": 824,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8667,7 +8823,7 @@
       "id": "18cc60845cf2eaf12041"
     },
     {
-      "line": 817,
+      "line": 825,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8684,7 +8840,7 @@
       "id": "2e5a4ba29c486b494e19"
     },
     {
-      "line": 818,
+      "line": 826,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8696,7 +8852,7 @@
       "id": "ade398b3df1f5a14777c"
     },
     {
-      "line": 819,
+      "line": 827,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8708,7 +8864,7 @@
       "id": "889e32332c8241b2092e"
     },
     {
-      "line": 820,
+      "line": 828,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8720,7 +8876,7 @@
       "id": "3c7ef15080f9f2cc7484"
     },
     {
-      "line": 821,
+      "line": 829,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Later"
@@ -8732,7 +8888,7 @@
       "id": "0e7296cf3a52a30bca40"
     },
     {
-      "line": 822,
+      "line": 830,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8749,7 +8905,7 @@
       "id": "fa9d1b53af19428bb175"
     },
     {
-      "line": 823,
+      "line": 831,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Done"
@@ -8766,7 +8922,7 @@
       "id": "9f9b34c55b45e5de4f27"
     },
     {
-      "line": 824,
+      "line": 832,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8778,7 +8934,7 @@
       "id": "12fcfee78cf5254df17c"
     },
     {
-      "line": 825,
+      "line": 833,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8790,7 +8946,7 @@
       "id": "946a34303091b1f0fc78"
     },
     {
-      "line": 826,
+      "line": 834,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Pending"
@@ -8802,7 +8958,7 @@
       "id": "bab3505c814ce63d5ff8"
     },
     {
-      "line": 827,
+      "line": 835,
       "section": "Playback fidelity and timing",
       "statuses": [
         "Later"
@@ -8814,7 +8970,7 @@
       "id": "154c36f4389540a9820c"
     },
     {
-      "line": 831,
+      "line": 839,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8826,7 +8982,7 @@
       "id": "09d740142fa012eb741e"
     },
     {
-      "line": 832,
+      "line": 840,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -8838,7 +8994,7 @@
       "id": "8d1762760f2a6137957e"
     },
     {
-      "line": 834,
+      "line": 842,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8852,7 +9008,7 @@
       "id": "6bccc2d0891e611604c1"
     },
     {
-      "line": 835,
+      "line": 843,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8869,7 +9025,7 @@
       "id": "fd60dcd9b48a2d993799"
     },
     {
-      "line": 836,
+      "line": 844,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -8881,7 +9037,7 @@
       "id": "23f808a8101dc4bae0ff"
     },
     {
-      "line": 837,
+      "line": 845,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8893,7 +9049,7 @@
       "id": "777202c8bd397544f62c"
     },
     {
-      "line": 838,
+      "line": 846,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -8905,7 +9061,7 @@
       "id": "7bffc8a40cbcdbde4918"
     },
     {
-      "line": 839,
+      "line": 847,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8917,7 +9073,7 @@
       "id": "572ff4206d3d12bf5dd2"
     },
     {
-      "line": 840,
+      "line": 848,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -8929,7 +9085,7 @@
       "id": "7250541713397becff58"
     },
     {
-      "line": 841,
+      "line": 849,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8941,7 +9097,7 @@
       "id": "ac3ab0c5490436a93aed"
     },
     {
-      "line": 842,
+      "line": 850,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -8953,7 +9109,7 @@
       "id": "65a205c1d5f1146be12a"
     },
     {
-      "line": 843,
+      "line": 851,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8965,7 +9121,7 @@
       "id": "bcb1457a33d00deb2e1c"
     },
     {
-      "line": 844,
+      "line": 852,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -8977,7 +9133,7 @@
       "id": "0a7236c8a66831059a39"
     },
     {
-      "line": 845,
+      "line": 853,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -8991,7 +9147,7 @@
       "id": "3c8fd69825ca84bdd0e4"
     },
     {
-      "line": 846,
+      "line": 854,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9003,7 +9159,7 @@
       "id": "4f0c56680c9f1d5f7701"
     },
     {
-      "line": 847,
+      "line": 855,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -9015,7 +9171,7 @@
       "id": "de7ce64142e05dabc841"
     },
     {
-      "line": 848,
+      "line": 856,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9027,7 +9183,7 @@
       "id": "a3ab72150aa3a80a5a6e"
     },
     {
-      "line": 849,
+      "line": 857,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9039,7 +9195,7 @@
       "id": "fe14bb9058990b4ab7d2"
     },
     {
-      "line": 850,
+      "line": 858,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9051,7 +9207,7 @@
       "id": "2c405edf92a91bf90c4d"
     },
     {
-      "line": 851,
+      "line": 859,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9063,7 +9219,7 @@
       "id": "c1630d7b7f5aecf8378e"
     },
     {
-      "line": 852,
+      "line": 860,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -9075,7 +9231,7 @@
       "id": "d5dfcbf8d58352913af7"
     },
     {
-      "line": 854,
+      "line": 862,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9087,7 +9243,7 @@
       "id": "13299a7307a8c1c2a543"
     },
     {
-      "line": 855,
+      "line": 863,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9099,7 +9255,7 @@
       "id": "0d4440458f9ae689cd2c"
     },
     {
-      "line": 856,
+      "line": 864,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -9111,7 +9267,7 @@
       "id": "4df69b42fd5e853468c5"
     },
     {
-      "line": 858,
+      "line": 866,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9128,7 +9284,7 @@
       "id": "a5612d351d818c668d84"
     },
     {
-      "line": 859,
+      "line": 867,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -9140,7 +9296,7 @@
       "id": "fbfa9e37f9055b0faee4"
     },
     {
-      "line": 861,
+      "line": 869,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Done"
@@ -9152,7 +9308,7 @@
       "id": "37bee4c4a9d4d9429e7f"
     },
     {
-      "line": 862,
+      "line": 870,
       "section": "Playback state and interruption recovery",
       "statuses": [
         "Pending"
@@ -9164,7 +9320,7 @@
       "id": "89432e61e72c2a871fb3"
     },
     {
-      "line": 866,
+      "line": 874,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9181,7 +9337,7 @@
       "id": "66e8f1d99119413d6b73"
     },
     {
-      "line": 867,
+      "line": 875,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9193,7 +9349,7 @@
       "id": "31c72f4426bce7ee6032"
     },
     {
-      "line": 868,
+      "line": 876,
       "section": "Music library integrity",
       "statuses": [
         "Pending"
@@ -9205,7 +9361,7 @@
       "id": "458770a3025af271bff8"
     },
     {
-      "line": 870,
+      "line": 878,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9222,7 +9378,7 @@
       "id": "d5498980848ca8ef5668"
     },
     {
-      "line": 871,
+      "line": 879,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9234,7 +9390,7 @@
       "id": "2d94accc9082d11417c1"
     },
     {
-      "line": 872,
+      "line": 880,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9246,7 +9402,7 @@
       "id": "317de17624847a494dff"
     },
     {
-      "line": 873,
+      "line": 881,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9258,7 +9414,7 @@
       "id": "912b20d97866c03a4736"
     },
     {
-      "line": 874,
+      "line": 882,
       "section": "Music library integrity",
       "statuses": [
         "Pending"
@@ -9270,7 +9426,7 @@
       "id": "0bfe8dd25f97eb204383"
     },
     {
-      "line": 875,
+      "line": 883,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9282,7 +9438,7 @@
       "id": "334ffc12e37767a7d67f"
     },
     {
-      "line": 876,
+      "line": 884,
       "section": "Music library integrity",
       "statuses": [
         "Pending"
@@ -9294,7 +9450,7 @@
       "id": "864099902747e3bd4057"
     },
     {
-      "line": 877,
+      "line": 885,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9306,7 +9462,7 @@
       "id": "a2e807da36d0a74a8ab1"
     },
     {
-      "line": 878,
+      "line": 886,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9318,7 +9474,7 @@
       "id": "97146af7f4b0c8e3e630"
     },
     {
-      "line": 879,
+      "line": 887,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9330,7 +9486,7 @@
       "id": "0ad778102ddf31f7017d"
     },
     {
-      "line": 880,
+      "line": 888,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9342,7 +9498,7 @@
       "id": "c99cca1ef6c2bb872f33"
     },
     {
-      "line": 881,
+      "line": 889,
       "section": "Music library integrity",
       "statuses": [
         "Done"
@@ -9354,7 +9510,7 @@
       "id": "09378eaf76d91b75d8fe"
     },
     {
-      "line": 882,
+      "line": 890,
       "section": "Music library integrity",
       "statuses": [
         "Pending"
@@ -9366,7 +9522,7 @@
       "id": "f81b8e8414da0f67cbba"
     },
     {
-      "line": 886,
+      "line": 894,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9378,7 +9534,7 @@
       "id": "5c3d37c4206d537ac387"
     },
     {
-      "line": 887,
+      "line": 895,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9390,7 +9546,7 @@
       "id": "61b83aa7c8f07d5aa311"
     },
     {
-      "line": 888,
+      "line": 896,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9402,7 +9558,7 @@
       "id": "80d6abcf56efee84e1ae"
     },
     {
-      "line": 889,
+      "line": 897,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9419,7 +9575,7 @@
       "id": "670f8d61d2954f0fc02d"
     },
     {
-      "line": 890,
+      "line": 898,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9431,7 +9587,7 @@
       "id": "2544650d18f24e3ed3fe"
     },
     {
-      "line": 891,
+      "line": 899,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9443,7 +9599,7 @@
       "id": "21f12c004d0800b15b62"
     },
     {
-      "line": 892,
+      "line": 900,
       "section": "Remote music sources",
       "statuses": [
         "Pending"
@@ -9455,7 +9611,7 @@
       "id": "8bb281e0999a99fd3a4f"
     },
     {
-      "line": 893,
+      "line": 901,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9467,7 +9623,7 @@
       "id": "b1e7619cb5720a1c1d7e"
     },
     {
-      "line": 894,
+      "line": 902,
       "section": "Remote music sources",
       "statuses": [
         "Pending"
@@ -9479,7 +9635,7 @@
       "id": "31c54f6c0f5a567e1808"
     },
     {
-      "line": 895,
+      "line": 903,
       "section": "Remote music sources",
       "statuses": [
         "Later"
@@ -9491,7 +9647,7 @@
       "id": "e437a36127ed6f71ad7a"
     },
     {
-      "line": 896,
+      "line": 904,
       "section": "Remote music sources",
       "statuses": [
         "Later"
@@ -9503,7 +9659,7 @@
       "id": "f29b9c5e36b1b59269dc"
     },
     {
-      "line": 897,
+      "line": 905,
       "section": "Remote music sources",
       "statuses": [
         "Done"
@@ -9520,7 +9676,7 @@
       "id": "e0e0a05433a6e0420b38"
     },
     {
-      "line": 898,
+      "line": 906,
       "section": "Remote music sources",
       "statuses": [
         "Pending"
@@ -9532,7 +9688,7 @@
       "id": "454d663107c44f46444a"
     },
     {
-      "line": 909,
+      "line": 917,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9544,7 +9700,7 @@
       "id": "ce7a0067c6b702568a91"
     },
     {
-      "line": 910,
+      "line": 918,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9556,7 +9712,7 @@
       "id": "ffe5644706fceaadf659"
     },
     {
-      "line": 911,
+      "line": 919,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9568,7 +9724,7 @@
       "id": "22c69801abc81cc4b92a"
     },
     {
-      "line": 912,
+      "line": 920,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9585,7 +9741,7 @@
       "id": "4aad8d87a092605e4f09"
     },
     {
-      "line": 913,
+      "line": 921,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Pending"
@@ -9597,7 +9753,7 @@
       "id": "c606a42b5f16d9c4cc97"
     },
     {
-      "line": 914,
+      "line": 922,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9609,7 +9765,7 @@
       "id": "e8bde3ed596590285724"
     },
     {
-      "line": 915,
+      "line": 923,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9621,7 +9777,7 @@
       "id": "10c60e8531cef5a67031"
     },
     {
-      "line": 916,
+      "line": 924,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9633,7 +9789,7 @@
       "id": "cef862dc4e711aba890d"
     },
     {
-      "line": 917,
+      "line": 925,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Pending"
@@ -9645,7 +9801,7 @@
       "id": "e2d283de5d974615d90a"
     },
     {
-      "line": 918,
+      "line": 926,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Pending"
@@ -9657,7 +9813,7 @@
       "id": "3a53a6e09491830a6f21"
     },
     {
-      "line": 919,
+      "line": 927,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Done"
@@ -9669,7 +9825,7 @@
       "id": "400cce26884b5fc99930"
     },
     {
-      "line": 920,
+      "line": 928,
       "section": "Lyrics and LRCLIB",
       "statuses": [
         "Later"
@@ -9681,7 +9837,7 @@
       "id": "4920fc4fa607d927510c"
     },
     {
-      "line": 925,
+      "line": 933,
       "section": "1.0.6 distribution — 2026-10-16",
       "statuses": [
         "Done"
@@ -9693,7 +9849,7 @@
       "id": "2772129ab6cb78f821e7"
     },
     {
-      "line": 926,
+      "line": 934,
       "section": "1.0.6 distribution — 2026-10-16",
       "statuses": [
         "Done"
@@ -9705,7 +9861,7 @@
       "id": "21d1aa93fe0815845104"
     },
     {
-      "line": 927,
+      "line": 935,
       "section": "1.0.6 distribution — 2026-10-16",
       "statuses": [
         "Pending"

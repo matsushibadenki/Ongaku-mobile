@@ -417,7 +417,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     }
 
     var signalDiagnosticsSummary: String {
-        hiResPlaybackEngine.signalDiagnostics?.summary ?? L10n.tr("effects.signal.unavailable")
+        guard hasInitializedHiResPlaybackEngine else { return L10n.tr("effects.signal.unavailable") }
+        return hiResPlaybackEngine.signalDiagnostics?.summary ?? L10n.tr("effects.signal.unavailable")
     }
 
     var audioRenderHealthSummary: String {
@@ -441,6 +442,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     }
 
     var automaticDSPSummary: String {
+        guard hasInitializedHiResPlaybackEngine else { return L10n.tr("effects.signal.unavailable") }
         let status = hiResPlaybackEngine.automaticDSPStatus
         return L10n.tr(
             "effects.auto_dsp.summary",
@@ -1866,6 +1868,36 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         queueCount=\(queueItems.count) \
         queueIDs=[\(queueIDs)]
         """)
+    }
+
+    /// Optional UI work is allowed only before playback and outside load/recovery.
+    var canPrepareEffectsWhileIdle: Bool {
+        isApplicationActive && playbackSource == .local
+            && !isPlaying && !isProcessing && !isPlaybackStarting
+            && !isInitialLibraryLoading && !isLibraryBootstrapInProgress
+            && !isScanningLocalLibrary && !isChangingUpsamplingMode
+            && !isRequestingSystemLibraryAccess && !isRequestingAppleMusicAccess
+            && !isEffectProcessing && !isSpatialProcessing
+            && !isPreparingLocalPlayback && !isPreparingSystemAsset
+            && (!hasInitializedHiResPlaybackEngine || !hiResPlaybackEngine.isPlaying)
+    }
+
+    var effectsWarmupEvents: [AnyPublisher<Void, Never>] {
+        [
+            $isPlaying.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isProcessing.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isPlaybackStarting.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isInitialLibraryLoading.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isLibraryBootstrapInProgress.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isScanningLocalLibrary.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isRequestingSystemLibraryAccess.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isRequestingAppleMusicAccess.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isChangingUpsamplingMode.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isEffectProcessing.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isSpatialProcessing.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isPreparingLocalPlayback.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            $isPreparingSystemAsset.removeDuplicates().map { _ in () }.eraseToAnyPublisher()
+        ]
     }
 
     /// Controls do not consume VU, spectrum or transport ticks. Keep those

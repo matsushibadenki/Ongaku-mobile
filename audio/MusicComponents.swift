@@ -643,67 +643,96 @@ struct EffectCard: View {
                     .disabled(!isInteractive)
             }
             
-            // パラメータスライダー群
-            VStack(alignment: .leading, spacing: 16) {
-                let defs = kind.parameterDefinitions
-                ForEach(Array(defs.enumerated()), id: \.offset) { index, def in
-                    let prevGroup = index > 0 ? defs[index - 1].group : nil
-                    
-                    if def.group != prevGroup, let groupName = def.group {
-                        Text(groupName)
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(accentColor.opacity(0.8))
-                            .padding(.top, index > 0 ? 8 : 0)
-                            .tracking(1.2)
-                    }
-                    
-                    if kind == .exciter && def.key == "mode" {
-                        exciterModeControl(title: def.name)
-                    } else if kind == .bbe && def.key == "mode" {
-                        maximizerModeControl(title: def.name)
-                    } else if kind == .exciter && def.key == "openTone" {
-                        exciterOpenToneControl(title: def.name)
-                    } else {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(def.name)
-                                    .font(.system(size: 12, weight: .light))
-                                    .foregroundStyle(Theme.textSecondary)
-                                Spacer()
-                                
-                                let rawValue = parameters[def.key] ?? def.defaultValue
-                                let displayValue: Int = def.isBiPolar ? Int(round((rawValue - 0.5) * 200)) : Int(round(rawValue * 100))
-                                let sign = (def.isBiPolar && displayValue > 0) ? "+" : ""
-                                
-                                Text("\(sign)\(displayValue)")
-                                    .font(.system(size: 12, weight: .light, design: .monospaced))
-                                    .foregroundStyle(Theme.textPrimary)
+            if kind == .graphicEqualizer {
+                graphicEqualizerControls
+            } else {
+                // パラメータスライダー群
+                VStack(alignment: .leading, spacing: 16) {
+                    let defs = kind.parameterDefinitions
+                    ForEach(Array(defs.enumerated()), id: \.offset) { index, def in
+                        let prevGroup = index > 0 ? defs[index - 1].group : nil
+
+                        if def.group != prevGroup, let groupName = def.group {
+                            Text(groupName)
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(accentColor.opacity(0.8))
+                                .padding(.top, index > 0 ? 8 : 0)
+                                .tracking(1.2)
+                        }
+
+                        if kind == .exciter && def.key == "mode" {
+                            exciterModeControl(title: def.name)
+                        } else if kind == .bbe && def.key == "mode" {
+                            maximizerModeControl(title: def.name)
+                        } else if kind == .exciter && def.key == "openTone" {
+                            exciterOpenToneControl(title: def.name)
+                        } else {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(def.name)
+                                        .font(.system(size: 12, weight: .light))
+                                        .foregroundStyle(Theme.textSecondary)
+                                    Spacer()
+
+                                    let rawValue = parameters[def.key] ?? def.defaultValue
+                                    let displayValue: Int = def.isBiPolar ? Int(round((rawValue - 0.5) * 200)) : Int(round(rawValue * 100))
+                                    let sign = (def.isBiPolar && displayValue > 0) ? "+" : ""
+
+                                    Text("\(sign)\(displayValue)")
+                                        .font(.system(size: 12, weight: .light, design: .monospaced))
+                                        .foregroundStyle(Theme.textPrimary)
+                                }
+
+                                AppearanceSlider(
+                                    value: Binding(
+                                        get: { parameters[def.key] ?? def.defaultValue },
+                                        set: { onParameterChange(def.key, $0) }
+                                    ),
+                                    in: def.range, accent: accentColor
+                                )
+                                .tint(isEnabled ? accentColor : Theme.textSecondary.opacity(0.3))
+                                .accessibilityLabel(def.name)
+                                .disabled(!isEnabled || !isInteractive)
                             }
-                            
-                            AppearanceSlider(
-                                value: Binding(
-                                    get: { parameters[def.key] ?? def.defaultValue },
-                                    set: { onParameterChange(def.key, $0) }
-                                ),
-                                in: def.range, accent: accentColor
-                            )
-                            .tint(isEnabled ? accentColor : Theme.textSecondary.opacity(0.3))
-                            .accessibilityLabel(def.name)
-                            .disabled(!isEnabled || !isInteractive)
                         }
                     }
                 }
             }
         }
         .padding(Theme.innerPadding)
-        .background(HardwarePanel())
+        .opacity(isInteractive ? (isEnabled ? 1.0 : 0.6) : 0.35)
+        .background(HardwarePanel(gradientEnd: .topTrailing))
         .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
                 .stroke(isEnabled ? accentColor.opacity(0.3) : Theme.border, lineWidth: 1)
+                .allowsHitTesting(false)
         )
         .frame(maxWidth: Theme.maxContentWidth)
-        .opacity(isInteractive ? (isEnabled ? 1.0 : 0.6) : 0.35)
+    }
+
+    private var graphicEqualizerControls: some View {
+        HStack(alignment: .top, spacing: 2) {
+            ForEach(kind.parameterDefinitions, id: \.key) { definition in
+                let gain = Binding<Double>(
+                    get: { (parameters[definition.key] ?? definition.defaultValue) * 24 - 12 },
+                    set: { onParameterChange(definition.key, ($0 + 12) / 24) }
+                )
+                VStack(spacing: 4) {
+                    Text(gain.wrappedValue.formatted(.number.precision(.fractionLength(0))))
+                        .monospacedDigit()
+                    VerticalAppearanceSlider(value: gain, accent: accentColor, label: definition.name + " Hz")
+                    Text(definition.name)
+                }
+                .font(.caption2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .frame(minWidth: 0, maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: 340)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .disabled(!isEnabled || !isInteractive)
     }
 
     private func exciterModeControl(title: String) -> some View {
@@ -891,14 +920,15 @@ struct HeadphoneSpatialCard: View {
             }
         }
         .padding(Theme.innerPadding)
-        .background(HardwarePanel())
+        .opacity(isInteractive ? (isEnabled ? 1.0 : 0.6) : 0.35)
+        .background(HardwarePanel(gradientEnd: .topTrailing))
         .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
                 .stroke(isEnabled ? accentColor.opacity(0.3) : Theme.border, lineWidth: 1)
+                .allowsHitTesting(false)
         )
         .frame(maxWidth: Theme.maxContentWidth)
-        .opacity(isInteractive ? (isEnabled ? 1.0 : 0.6) : 0.35)
     }
 
     private func headphoneSlider(title: String, value: Double, key: String) -> some View {

@@ -50,4 +50,4 @@ Path(sys.argv[1]).write_text('\n'.join(parts))
 # Also ensure the rendered page subscribes to the narrow observer, not telemetry.
 page = view[view.index('private struct EffectsTabContent: View'):view.index('// MARK: - Navigation Views')]
 assert '@ObservedObject var player' not in page
-assert 'CoalescedViewUpdates(events: player.effectsPresentationEvents)' in page
+assert 'CoalescedViewUpdates(events: player.effectsPresentationEvents, initiallyActive: isPresented)' in page

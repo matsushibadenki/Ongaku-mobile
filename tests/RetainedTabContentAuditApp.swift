@@ -29,18 +29,20 @@ private struct AuditPage: View {
 }
 
 @main @MainActor final class AuditApp: UIResponder, UIApplicationDelegate {
-    var window: UIWindow?
-    private let container = RetainedTabContent<Int, EmptyView>.Container()
-
-    func application(_ application: UIApplication,
-                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        let window = UIWindow(frame: UIScreen.main.bounds)
-        self.window = window
-        window.rootViewController = container
-        container.show(0, content: AnyView(AuditPage(index: 0)))
-        window.makeKeyAndVisible()
-        Task { await run() }
-        return true
+    func application(_ application:UIApplication, configurationForConnecting session:UISceneSession, options:UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration=UISceneConfiguration(name:"Audit",sessionRole:session.role)
+        configuration.delegateClass=RetainedTabAuditScene.self;return configuration
+    }
+}
+@objc(RetainedTabAuditScene) @MainActor final class RetainedTabAuditScene: UIResponder, UIWindowSceneDelegate {
+    var window:UIWindow?
+    private let container=RetainedTabContent<Int,EmptyView>.Container()
+    func scene(_ scene:UIScene,willConnectTo session:UISceneSession,options:UIScene.ConnectionOptions) {
+        guard let scene=scene as? UIWindowScene else{return}
+        let window=UIWindow(windowScene:scene);self.window=window
+        window.rootViewController=container
+        container.show(0,content:AnyView(AuditPage(index:0)))
+        window.makeKeyAndVisible();Task{await run()}
     }
 
     private func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
@@ -74,7 +76,29 @@ private struct AuditPage: View {
             view is UITabBar || view.subviews.contains(where: containsTabBar)
         }
         precondition(!containsTabBar(window!), "A content-only container must never create a native tab bar")
-        let report = "PASS: retained hosts, local state, navigation paths, appearance/disappearance, refresh, no native tab bar"
+        let active=container.children.first!
+        var canPrepare=true
+        container.requestPrewarm(2,content:AnyView(AuditPage(index:2)),canPrepare:{canPrepare})
+        try? await Task.sleep(for:.milliseconds(200));canPrepare=false
+        try? await Task.sleep(for:.milliseconds(800))
+        precondition(Audit.appearances[2]==nil,"Late readiness must be rechecked")
+        canPrepare=true
+        container.requestPrewarm(2,content:AnyView(AuditPage(index:2)),canPrepare:{canPrepare})
+        try? await Task.sleep(for:.milliseconds(1000))
+        precondition(container.children.count==1 && container.children.first === active)
+        precondition(Audit.appearances[2]==[1] && Audit.disappearances[2]==1)
+        container.show(2,content:AnyView(AuditPage(index:2)))
+        await settle()
+        precondition(Audit.appearances[2]==[1,2] && Audit.paths[2]==[102])
+        container.requestPrewarm(3,content:AnyView(AuditPage(index:3)),canPrepare:{true})
+        container.show(0,content:AnyView(AuditPage(index:0)))
+        try? await Task.sleep(for:.milliseconds(1000))
+        precondition(Audit.appearances[3]==nil,"Navigation must cancel pending preparation")
+        container.requestPrewarm(4,content:AnyView(AuditPage(index:4)),canPrepare:{true})
+        container.cancelPrewarm()
+        try? await Task.sleep(for:.milliseconds(1000))
+        precondition(Audit.appearances[4]==nil)
+        let report = "PASS: retained hosts, local state, navigation paths, appearance/disappearance, refresh, no native tab bar; idle prewarm, late-playing rejection, active host preservation, warm state reuse, navigation/teardown cancellation"
         try! report.write(to: URL.documentsDirectory.appendingPathComponent("retained-tab-audit.txt"), atomically: true, encoding: .utf8)
     }
 }

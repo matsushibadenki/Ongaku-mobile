@@ -1,5 +1,13 @@
 # Ongaku Roadmap
 
+## iPhone Effects初回UIの待機時準備と401ms gap継続調査 — 2026-11-07
+
+- 🟢 [Done] 初回Effects訪問で実hosting controller・ネイティブGUIを生成する経路と、非表示中の更新を確認。診断の参照でlazy音声engineを生成しないガードを追加。約401ms gapの根因と断定しない。
+- 🟢 [Done] アクティブなNow Playingの停止待機時だけ750ms後に実Effectsページを準備。実行直前の再生・読込・復旧・権限状態を再確認し、遷移・状態変更・破棄で予約取消。非表示時の通知を抑制し、復帰時に一括更新。再生中に初訪問する場合は準備をスキップ。
+- 🟢 [Done] 待機条件・表示通知・preflight・ナビゲーションの16群、実UIKit保持タブの状態／遷移／取消試験とmobile Debug Simulatorビルドが成功。[検証と制限](quality/EFFECTS_IDLE_PREPARATION_2026-11-07.md)を両アプリに保存。Mac音声処理は変更なし。
+- ⭕️ [Pending] 実機内蔵スピーカーで待機準備前後・再生開始直後・初回／再表示・OFF/BASIC/Pro・停止再開を計測。System Traceのrender/UI/allocator/workerと出力波形で約401ms gapの原因・ノイズ解消を確認。未解決として維持。
+- ⭕️ [Pending] 権限画面のないforeground実再生比較、初回レイアウト・ピークメモリ・保持コスト・狭幅／大画面・アクセシビリティを確認。今回の全画面比較は権限UI／タイムアウトで有効な結果がなく、改善率や無音切れを主張しない。
+
 ## Mac commit警告の追加保護とiPhone実機gapの切り分け — 2026-11-07
 
 - 🟢 [Done] Mac背景マスクの明示的CATransactionを除き、geometryの暗黙アニメーションを個別無効化。maskの同一参照再設定と進捗スライダーの同一appearance再設定を回避。警告の発生元と断定せず、防御的変更として管理。

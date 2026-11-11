@@ -483,3 +483,6 @@
 "effect.vocal_presence.description" = "楽曲全体の中高域を控えめに調整します。ボーカルは分離せず、弱い設定からお試しください。";
 
 "sync.error.pairing_expired" = "接続要求の有効期限が切れました。Macからもう一度接続してください。";
+
+"effect.graphic_equalizer.name" = "10バンドイコライザー";
+"effect.graphic_equalizer.description" = "31 Hz〜16 kHzの各帯域を−12〜+12 dBで調整します。";

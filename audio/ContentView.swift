@@ -60,6 +60,7 @@ struct ContentView: View {
     @State private var accentColor: Color
     @State private var errorMessage: String?
     @State private var presentedErrorMessage: String?
+    @State private var canWarmEffects = false
     @State private var selectedTab: RootTab = .nowPlaying
     @State private var artworkMode: ArtworkMode = .thumbnail
     @State private var isShowingSettings = false
@@ -92,7 +93,9 @@ struct ContentView: View {
                                  width: safeFrame.width + viewport.safeAreaInsets.leading + viewport.safeAreaInsets.trailing,
                                  height: safeFrame.height + viewport.safeAreaInsets.top + viewport.safeAreaInsets.bottom)
             VStack(spacing: 0) {
-                RetainedTabContent(selection: selectedTab) { tab in
+                RetainedTabContent(selection: selectedTab, prewarmSelection: .effects,
+                                   allowsPrewarming: canWarmEffects && selectedTab == .nowPlaying && scenePhase == .active,
+                                   canPrewarmNow: { player.canPrepareEffectsWhileIdle }) { tab in
                     switch tab {
                     case .nowPlaying:
                         // NOW PLAYING
@@ -200,7 +203,12 @@ struct ContentView: View {
             scheduleEffectsPresentationUpdate()
         }
         .onChange(of: scenePhase) { _, newPhase in
+            canWarmEffects = player.canPrepareEffectsWhileIdle
             scheduleEffectsPresentationUpdate()
+        }
+        .onReceive(Publishers.MergeMany(player.effectsWarmupEvents)
+            .debounce(for: .milliseconds(1), scheduler: RunLoop.main)) { _ in
+                canWarmEffects = player.canPrepareEffectsWhileIdle
         }
         .onReceive(player.$errorMessage.removeDuplicates()) { message in
             errorMessage = message
@@ -921,7 +929,7 @@ private struct EffectsTabContent: View {
     init(player: AudioPlayerViewModel, isPresented: Bool) {
         self.player = player
         self.isPresented = isPresented
-        _updates = StateObject(wrappedValue: CoalescedViewUpdates(events: player.effectsPresentationEvents))
+        _updates = StateObject(wrappedValue: CoalescedViewUpdates(events: player.effectsPresentationEvents, initiallyActive: isPresented))
     }
 
     var body: some View {
@@ -1094,6 +1102,9 @@ private struct EffectsTabContent: View {
                 }
             }
         }
+        .onAppear { updates.setActive(isPresented) }
+        .onChange(of: isPresented) { _, active in updates.setActive(active) }
+        .onDisappear { updates.setActive(false) }
         .navigationTitle(L10n.tr("effects.title"))
     }
 

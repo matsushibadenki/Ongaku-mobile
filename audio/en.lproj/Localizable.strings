@@ -483,3 +483,6 @@
 "effect.vocal_presence.description" = "Gently brings presence to the entire mix. Vocals are not isolated; start with a low amount.";
 
 "sync.error.pairing_expired" = "The connection request expired. Start pairing again from your Mac.";
+
+"effect.graphic_equalizer.name" = "10-band equalizer";
+"effect.graphic_equalizer.description" = "Adjust ten bands from 31 Hz to 16 kHz by −12 to +12 dB.";

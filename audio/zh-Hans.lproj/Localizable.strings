@@ -483,3 +483,6 @@
 "effect.vocal_presence.description" = "轻微调整整首歌曲的中高频，不会分离人声。建议从较低强度开始。";
 
 "sync.error.pairing_expired" = "连接请求已过期。请在Mac上重新发起配对。";
+
+"effect.graphic_equalizer.name" = "10 段均衡器";
+"effect.graphic_equalizer.description" = "以 −12 至 +12 dB 调节 31 Hz 至 16 kHz 的十个频段。";

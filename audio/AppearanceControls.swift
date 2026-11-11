@@ -72,7 +72,7 @@ private struct HardwareSlider: UIViewRepresentable {
         if context.coordinator.appearance != appearance || context.coordinator.displayScale != displayScale {
             context.coordinator.appearance = appearance
             context.coordinator.displayScale = displayScale
-            let thumb = thumbImage(displayScale: displayScale)
+            let thumb = Self.thumbImage(appearance: appearance, displayScale: displayScale)
             slider.setThumbImage(thumb, for: .normal)
             slider.setThumbImage(thumb, for: .highlighted)
         }
@@ -84,7 +84,7 @@ private struct HardwareSlider: UIViewRepresentable {
         return cache
     }()
 
-    private func thumbImage(displayScale: CGFloat) -> UIImage {
+    static func thumbImage(appearance: AppAppearance, displayScale: CGFloat) -> UIImage {
         let scale = max(1, displayScale)
         let key = "\(appearance.rawValue):\(scale)" as NSString
         if let cached = Self.thumbImages.object(forKey: key) { return cached }
@@ -125,6 +125,74 @@ private struct HardwareSlider: UIViewRepresentable {
         }
         Self.thumbImages.setObject(image, forKey: key)
         return image
+    }
+}
+
+/// The EQ uses the same hardware thumb and palette as the horizontal slider.
+struct VerticalAppearanceSlider: View {
+    @Binding var value: Double
+    let accent: Color
+    let label: String
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        GeometryReader { geometry in
+            let thumb = min(24, geometry.size.width)
+            let travel = max(1, geometry.size.height - thumb)
+            let position = (12 - value) / 24 * travel
+            ZStack(alignment: .top) {
+                Capsule()
+                    .fill(Theme.isRealistic ? Theme.appearance.palette.well : Theme.textSecondary.opacity(0.2))
+                    .frame(width: 5, height: travel)
+                    .offset(y: thumb / 2)
+                Capsule()
+                    .fill(accent)
+                    .frame(width: 5, height: max(0, travel - position))
+                    .offset(y: position + thumb / 2)
+                if Theme.isRealistic {
+                    Canvas { context, size in
+                        var ticks = Path()
+                        let x = size.width / 2 + 4
+                        for index in 0...24 {
+                            let y = thumb / 2 + travel * CGFloat(index) / 24
+                            ticks.move(to: CGPoint(x: x, y: y))
+                            ticks.addLine(to: CGPoint(x: x + (index.isMultiple(of: 6) ? 4 : 2), y: y))
+                        }
+                        context.stroke(ticks, with: .color(Theme.textSecondary.opacity(0.45)), lineWidth: 0.5)
+                    }
+                    Image(uiImage: HardwareSlider.thumbImage(appearance: Theme.appearance, displayScale: displayScale))
+                        .resizable()
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: thumb, height: thumb)
+                        .offset(y: position)
+                } else {
+                    Circle().fill(Theme.textPrimary)
+                        .frame(width: thumb * 0.7, height: thumb * 0.7)
+                        .offset(y: position + thumb * 0.15)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .contentShape(Rectangle())
+            .highPriorityGesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                setValue(12 - (drag.location.y - thumb / 2) / travel * 24)
+            })
+        }
+        .frame(height: 110)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue("\(Int(value.rounded())) dB")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: setValue(value + 1)
+            case .decrement: setValue(value - 1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func setValue(_ next: Double) {
+        let stepped = min(12, max(-12, next.rounded()))
+        if stepped != value { value = stepped }
     }
 }
 
