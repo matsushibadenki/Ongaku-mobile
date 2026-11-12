@@ -126,6 +126,16 @@ nonisolated struct DeviceSyncManifest: Codable, Equatable, Sendable {
     var storage: DeviceStorageInfo? = nil
     var overlays: [DeviceSyncTrackOverlay]? = nil
     var playlistOverlays: [DeviceSyncPlaylistOverlay]? = nil
+    var supportsChunkTransfer: Bool? = nil
+    var supportsResourceReceipts: Bool? = nil
+    var resourceReceipts: [DeviceResourceReceipt]? = nil
+}
+
+nonisolated struct DeviceResourceReceipt: Codable, Equatable, Sendable {
+    var transferID: UUID
+    var sha256: String
+    /// nil means the verified file was committed to the receiver's library.
+    var error: String? = nil
 }
 
 nonisolated struct DeviceSyncResourceAnnouncement: Codable, Sendable {
@@ -147,6 +157,7 @@ nonisolated struct DeviceTransferState: Identifiable, Equatable, Sendable {
     var item: DeviceSyncItem
     var direction: DeviceSyncDirection
     var phase: Phase
+    var fractionCompleted: Double = 0
 }
 
 nonisolated enum DeviceSyncMessage: Codable, Sendable {

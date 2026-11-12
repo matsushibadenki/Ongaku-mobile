@@ -62,3 +62,7 @@ Some audio tests require access to macOS audio services, and some measurements u
 - [`Ongaku.xcodeproj`](Ongaku.xcodeproj) — Xcode project and app target.
 
 Ongaku Desktop is maintained separately in the [desktop repository](https://github.com/matsushibadenki/Ongaku-desktop).
+
+## Effect names
+
+Use the same English display name for each audio effect in every locale. Localize descriptions and controls.

@@ -45,6 +45,12 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     )
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private var transferObservations: [UUID: NSKeyValueObservation] = [:]
+    private var incomingTail: Task<Void, Never>?
+    private var libraryRevision = 0
+    private var refreshGeneration = 0
+    private var resourceReceipts: [DeviceResourceReceipt] = []
+    private var libraryNotification: DispatchWorkItem?
     private let lock = NSLock()
     private var localURLs: [UUID: URL] = [:]
     private var localHashes: Set<String> = []
@@ -189,7 +195,15 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     }
 
     func retryDiscovery() {
-        guard discoveryRetryFeedback != .restarting else { return }
+        guard discoveryRetryFeedback != .restarting, session.connectedPeers.isEmpty,
+              lock.withLock({ invitationHandlers.isEmpty }) else { return }
+        if case .connecting = connectionState { return }
+        advertiser.stopAdvertisingPeer()
+        advertiser.delegate = nil
+        advertiser = MCNearbyServiceAdvertiser(peer: peerID,
+            discoveryInfo: ["code": pairingCode, "reconnectRequest": UUID().uuidString],
+            serviceType: DeviceSyncService.serviceType)
+        advertiser.delegate = self
         discoveryFeedbackWorkItem?.cancel()
         discoveryRetryFeedback = .restarting
 
@@ -215,16 +229,23 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     }
 
     func refreshLocalLibrary() async {
+        let version = lock.withLock { () -> (Int, Int) in
+            refreshGeneration += 1
+            return (libraryRevision, refreshGeneration)
+        }
         let tracks = await LocalMediaManager.shared.scanLocalFiles()
         let built = await Task.detached(priority: .utility) {
             Self.makeSyncLibrary(from: tracks)
         }.value
 
-        localItems = built.items
-        lock.withLock {
+        let accepted = lock.withLock { () -> Bool in
+            guard libraryRevision == version.0, refreshGeneration == version.1 else { return false }
             localURLs = built.urls
             localHashes = Set(built.items.map(\.sha256))
+            return true
         }
+        guard accepted else { return }
+        localItems = built.items
         sendManifestIfConnected()
     }
 
@@ -274,7 +295,10 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
             items: localItems,
             storage: Self.deviceStorageInfo(),
             overlays: overlayProvider?(),
-            playlistOverlays: playlistOverlayProvider?()
+            playlistOverlays: playlistOverlayProvider?(),
+            supportsChunkTransfer: false,
+            supportsResourceReceipts: true,
+            resourceReceipts: resourceReceipts
         )))
     }
 
@@ -322,12 +346,25 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
             item: item
         )))
         updateTransfer(id: transferID, phase: .transferring)
-        session.sendResource(at: url, withName: transferID.uuidString, toPeer: peer) { [weak self] error in
+        let progress = session.sendResource(at: url, withName: transferID.uuidString, toPeer: peer) { [weak self] error in
             self?.updateTransfer(
                 id: transferID,
                 phase: error.map { .failed($0.localizedDescription) } ?? .completed
             )
         }
+        if let progress { observe(progress, transferID: transferID) }
+    }
+
+    private func observe(_ progress: Progress, transferID: UUID) {
+        let observation = progress.observe(\.fractionCompleted, options: [.initial, .new]) { [weak self] value, _ in
+            let fraction = value.fractionCompleted
+            DispatchQueue.main.async {
+                guard let self, let index = self.transfers.firstIndex(where: { $0.id == transferID }),
+                      self.transfers[index].phase == .transferring, fraction.isFinite else { return }
+                self.transfers[index].fractionCompleted = min(1, max(0, fraction))
+            }
+        }
+        lock.withLock { transferObservations[transferID] = observation }
     }
 
     private func handle(_ message: DeviceSyncMessage) {
@@ -362,50 +399,84 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     }
 
     private func finishReceivedResource(name: String, temporaryURL: URL?, error: Error?) {
-        guard let transferID = UUID(uuidString: name),
-              let announcement = lock.withLock({ pendingResources.removeValue(forKey: transferID) }) else {
-            return
-        }
-        if let error {
-            updateTransfer(id: transferID, phase: .failed(error.localizedDescription))
-            return
-        }
+        guard let id = UUID(uuidString: name),
+              let announcement = lock.withLock({ pendingResources.removeValue(forKey: id) }) else { return }
+        if let error { finishImport(announcement, error: error); return }
         guard let temporaryURL else {
-            updateTransfer(id: transferID, phase: .failed(L10n.tr("sync.error.missing_file")))
-            return
+            finishImport(announcement, error: CocoaError(.fileReadNoSuchFile)); return
         }
-
-        updateTransfer(id: transferID, phase: .verifying)
-        do {
-            guard try DeviceSyncFileIntegrity.verified(temporaryURL, matches: announcement.item) else {
-                throw CocoaError(.fileReadCorruptFile)
-            }
-
-            if !lock.withLock({ localHashes.contains(announcement.item.sha256) }) {
-                let destination = try Self.uniqueLibraryDestination(for: announcement.item.fileName)
-                try FileManager.default.copyItem(at: temporaryURL, to: destination)
-            }
-
-            DispatchQueue.main.async { [weak self] in
+        // MCSession owns its temporary URL only for this delegate callback.
+        let staged = FileManager.default.temporaryDirectory.appendingPathComponent("sync-" + UUID().uuidString)
+            .appendingPathExtension(URL(fileURLWithPath: announcement.item.fileName).pathExtension)
+        do { try FileManager.default.moveItem(at: temporaryURL, to: staged) }
+        catch { finishImport(announcement, error: error); return }
+        updateTransfer(id: id, phase: .verifying)
+        lock.withLock {
+            let previous = incomingTail
+            incomingTail = Task.detached(priority: .utility) { [weak self] in
+                await previous?.value
+                defer { try? FileManager.default.removeItem(at: staged) }
                 guard let self else { return }
-                Task {
-                    await self.refreshLocalLibrary()
-                    guard self.hasLocalCopy(of: announcement.item) else {
-                        let message = L10n.tr(
-                            "sync.error.unreadable_audio",
-                            announcement.item.fileName
-                        )
-                        self.updateTransfer(id: transferID, phase: .failed(message))
-                        self.send(.error(message))
-                        return
+                do {
+                    guard try DeviceSyncFileIntegrity.verified(staged, matches: announcement.item),
+                          LocalMediaManager.supportedAudioExtensions.contains(staged.pathExtension.lowercased()) else {
+                        throw CocoaError(.fileReadCorruptFile)
                     }
-                    self.updateTransfer(id: transferID, phase: .completed)
-                    self.onLibraryChanged?()
+                    let metadata = try await LocalMediaMetadataReader.read(staged)
+                    guard metadata.duration > 0 else { throw CocoaError(.fileReadCorruptFile) }
+                    let existingURL = await MainActor.run {
+                        self.localItems.first { $0.sha256 == announcement.item.sha256 }
+                            .flatMap { item in self.lock.withLock { self.localURLs[item.id] } }
+                    }
+                    let destination: URL
+                    if let existingURL, FileManager.default.fileExists(atPath: existingURL.path) {
+                        destination = existingURL
+                    } else {
+                        destination = try Self.uniqueLibraryDestination(for: announcement.item.fileName)
+                        // Same-volume rename publishes the complete verified file atomically.
+                        try FileManager.default.moveItem(at: staged, to: destination)
+                    }
+                    await MainActor.run {
+                        var item = announcement.item
+                        item.id = DeviceSyncFileIntegrity.stableID(forSHA256: item.sha256)
+                        item.fileName = destination.lastPathComponent
+                        // Preserve the sender's display metadata; staging URLs must not
+                        // become fallback titles/albums for untagged audio.
+                        self.lock.withLock {
+                            self.libraryRevision += 1
+                            self.localURLs[item.id] = destination
+                            self.localHashes.insert(item.sha256)
+                        }
+                        self.localItems.removeAll { $0.sha256 == item.sha256 }
+                        self.localItems.append(item)
+                        self.localItems.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                        self.finishImport(announcement, error: nil)
+                    }
+                } catch {
+                    await MainActor.run { self.finishImport(announcement, error: error) }
                 }
             }
-        } catch {
-            updateTransfer(id: transferID, phase: .failed(error.localizedDescription))
-            send(.error(error.localizedDescription))
+        }
+    }
+
+    private func finishImport(_ announcement: DeviceSyncResourceAnnouncement, error: Error?) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let receipt = DeviceResourceReceipt(transferID: announcement.transferID,
+                                                sha256: announcement.item.sha256,
+                                                error: error?.localizedDescription)
+            self.resourceReceipts.removeAll { $0.transferID == receipt.transferID }
+            self.resourceReceipts.append(receipt)
+            self.resourceReceipts = Array(self.resourceReceipts.suffix(64))
+            self.updateTransfer(id: receipt.transferID,
+                                phase: error.map { .failed($0.localizedDescription) } ?? .completed)
+            self.sendManifestIfConnected()
+            if error == nil {
+                self.libraryNotification?.cancel()
+                let notification = DispatchWorkItem { [weak self] in self?.onLibraryChanged?() }
+                self.libraryNotification = notification
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: notification)
+            }
         }
     }
 
@@ -424,6 +495,10 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         DispatchQueue.main.async { [weak self] in
             guard let self, let index = transfers.firstIndex(where: { $0.id == id }) else { return }
             transfers[index].phase = phase
+            if phase != .transferring && phase != .preparing {
+                self.lock.withLock { self.transferObservations.removeValue(forKey: id) }?.invalidate()
+            }
+            if phase == .completed { transfers[index].fractionCompleted = 1 }
         }
     }
 
@@ -493,6 +568,7 @@ extension DesktopSyncController: MCNearbyServiceAdvertiserDelegate {
         withContext context: Data?,
         invitationHandler: @escaping (Bool, MCSession?) -> Void
     ) {
+        guard advertiser === self.advertiser else { invitationHandler(false, nil); return }
         let requestID = UUID()
         let receivedCode = context
             .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["pairingCode"]
@@ -507,6 +583,7 @@ extension DesktopSyncController: MCNearbyServiceAdvertiserDelegate {
     }
 
     func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {
+        guard advertiser === self.advertiser else { return }
         publishFailure(error.localizedDescription)
     }
 }
@@ -519,6 +596,18 @@ extension DesktopSyncController: MCSessionDelegate {
             PlaybackDebugLogger.event("sync.session.state state=\(state.rawValue) connectedPeers=\(session.connectedPeers.count)")
             switch state {
             case .notConnected:
+                let observations = self.lock.withLock {
+                    let values = Array(self.transferObservations.values)
+                    self.transferObservations.removeAll()
+                    self.pendingResources.removeAll()
+                    return values
+                }
+                observations.forEach { $0.invalidate() }
+                for index in transfers.indices {
+                    if transfers[index].phase == .transferring || transfers[index].phase == .preparing {
+                        transfers[index].phase = .failed(L10n.tr("sync.failed"))
+                    }
+                }
                 connectionState = isStarted ? .searching : .disconnected
                 remoteItems = []
                 if isStarted { scheduleAdvertisingRetry() }
@@ -551,7 +640,10 @@ extension DesktopSyncController: MCSessionDelegate {
         didStartReceivingResourceWithName resourceName: String,
         fromPeer peerID: MCPeerID,
         with progress: Progress
-    ) {}
+    ) {
+        guard let id = UUID(uuidString: resourceName) else { return }
+        observe(progress, transferID: id)
+    }
 
     func session(
         _ session: MCSession,

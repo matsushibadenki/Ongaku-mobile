@@ -205,7 +205,7 @@
 "sync.retry" = "重试连接";
 "sync.retry.restarting" = "正在重新搜索…";
 "sync.retry.searching" = "正在此 iPhone 上重新启动连接发现。";
-"sync.retry.ready" = "已重新启动连接发现。请同时在 Mac 上重新搜索。";
+"sync.retry.ready" = "正在查找 Mac。请在 Mac 上保持 Ongaku Desktop 打开。";
 "sync.network_help" = "如果 Mac 找不到这台 iPhone，请在“设置 > 隐私与安全性 > 本地网络”中允许 Ongaku，并连接到与 Mac 相同的 Wi-Fi。";
 "sync.pairing.code" = "配对码：%@";
 "sync.pairing.title" = "允许这台 Mac 吗？";
@@ -484,5 +484,11 @@
 
 "sync.error.pairing_expired" = "连接请求已过期。请在Mac上重新发起配对。";
 
-"effect.graphic_equalizer.name" = "10 段均衡器";
+"effect.graphic_equalizer.name" = "10-Band Equalizer";
 "effect.graphic_equalizer.description" = "以 −12 至 +12 dB 调节 31 Hz 至 16 kHz 的十个频段。";
+
+/* Effect card disclosure */
+"effects.collapse" = "收起参数";
+"effects.expand" = "展开参数";
+"effects.expanded" = "已展开";
+"effects.collapsed" = "已收起";

@@ -205,7 +205,7 @@
 "sync.retry" = "接続を再試行";
 "sync.retry.restarting" = "再検索しています…";
 "sync.retry.searching" = "iPhoneの接続待機を再起動しています。";
-"sync.retry.ready" = "接続待機を再開しました。Mac側でも再検索してください。";
+"sync.retry.ready" = "Macを探しています。Mac側でもOngaku Desktopを開いてください。";
 "sync.network_help" = "見つからない場合は「設定 ＞ プライバシーとセキュリティ ＞ ローカルネットワーク」でOngakuを許可し、Macと同じWi-Fiに接続してください。";
 "sync.pairing.code" = "確認コード: %@";
 "sync.pairing.title" = "このMacを許可しますか？";
@@ -484,5 +484,11 @@
 
 "sync.error.pairing_expired" = "接続要求の有効期限が切れました。Macからもう一度接続してください。";
 
-"effect.graphic_equalizer.name" = "10バンドイコライザー";
+"effect.graphic_equalizer.name" = "10-Band Equalizer";
 "effect.graphic_equalizer.description" = "31 Hz〜16 kHzの各帯域を−12〜+12 dBで調整します。";
+
+/* Effect card disclosure */
+"effects.collapse" = "パラメーターを折りたたむ";
+"effects.expand" = "パラメーターを展開";
+"effects.expanded" = "展開中";
+"effects.collapsed" = "折りたたみ中";

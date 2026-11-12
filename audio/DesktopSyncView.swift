@@ -24,8 +24,8 @@ struct DesktopSyncView: View {
                 }
             }
             .task {
-                await sync.refreshLocalLibrary()
                 sync.start()
+                await sync.refreshLocalLibrary()
             }
         }
         .preferredColorScheme(Theme.appearance.colorScheme)
@@ -210,6 +210,12 @@ struct DesktopSyncView: View {
                         Text(transfer.item.title)
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
+                        if transfer.phase == .transferring {
+                            ProgressView(value: transfer.fractionCompleted)
+                            Text(transfer.fractionCompleted, format: .percent.precision(.fractionLength(0)))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                         Text(transferDescription(transfer.phase))
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)

@@ -598,6 +598,49 @@ struct SongRowView_Previews: PreviewProvider {
 }
 #endif
 
+/// Disclosure is presentation-only; the effect toggle remains available when collapsed.
+private struct EffectCardHeader: View {
+    let title: String
+    @Binding var isExpanded: Bool
+    let isEnabled: Bool
+    let isInteractive: Bool
+    let accentColor: Color
+    let onToggle: (Bool) -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 26, height: 26)
+                    .background(Theme.textSecondary.opacity(0.08), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.tr(isExpanded ? "effects.collapse" : "effects.expand") + ": " + title)
+            .accessibilityValue(L10n.tr(isExpanded ? "effects.expanded" : "effects.collapsed"))
+
+            Text(title)
+                .font(.system(size: 20, weight: .light))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            Toggle(title, isOn: Binding(get: { isEnabled }, set: onToggle))
+                .toggleStyle(AppearanceToggleStyle(accent: accentColor))
+                .labelsHidden()
+                .fixedSize()
+                .scaleEffect(Theme.isRealistic ? 1 : 0.9)
+                .disabled(!isInteractive)
+        }
+    }
+}
+
 struct EffectCard: View {
     let kind: RealtimeAudioEffectKind
     let isEnabled: Bool
@@ -606,6 +649,7 @@ struct EffectCard: View {
     let onToggle: (Bool) -> Void
     let onParameterChange: (String, Double) -> Void
     let accentColor: Color
+    @State private var isExpanded = true
 
     private var exciterMode: ExciterMode {
         ExciterMode.from(parameterValue: parameters["mode"])
@@ -622,77 +666,69 @@ struct EffectCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             // ヘッダー部分
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(kind.displayName)
-                        .font(.system(size: 20, weight: .light))
-                        .foregroundStyle(Theme.textPrimary)
-                    
-                    Text(kind.description)
-                        .font(.system(size: 11, weight: .light))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .lineLimit(nil)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 12)
-                Toggle(kind.displayName, isOn: Binding(get: { isEnabled }, set: onToggle))
-                    .toggleStyle(AppearanceToggleStyle(accent: accentColor))
-                    .labelsHidden()
-                    .scaleEffect(Theme.isRealistic ? 1 : 0.9)
-                    .disabled(!isInteractive)
-            }
-            
-            if kind == .graphicEqualizer {
-                graphicEqualizerControls
-            } else {
-                // パラメータスライダー群
-                VStack(alignment: .leading, spacing: 16) {
-                    let defs = kind.parameterDefinitions
-                    ForEach(Array(defs.enumerated()), id: \.offset) { index, def in
-                        let prevGroup = index > 0 ? defs[index - 1].group : nil
+            EffectCardHeader(
+                title: kind.displayName, isExpanded: $isExpanded,
+                isEnabled: isEnabled, isInteractive: isInteractive,
+                accentColor: accentColor, onToggle: onToggle
+            )
 
-                        if def.group != prevGroup, let groupName = def.group {
-                            Text(groupName)
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(accentColor.opacity(0.8))
-                                .padding(.top, index > 0 ? 8 : 0)
-                                .tracking(1.2)
-                        }
+            if isExpanded {
+                Text(kind.description)
+                    .font(.system(size: 11, weight: .light))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                        if kind == .exciter && def.key == "mode" {
-                            exciterModeControl(title: def.name)
-                        } else if kind == .bbe && def.key == "mode" {
-                            maximizerModeControl(title: def.name)
-                        } else if kind == .exciter && def.key == "openTone" {
-                            exciterOpenToneControl(title: def.name)
-                        } else {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Text(def.name)
-                                        .font(.system(size: 12, weight: .light))
-                                        .foregroundStyle(Theme.textSecondary)
-                                    Spacer()
+                if kind == .graphicEqualizer {
+                    graphicEqualizerControls
+                } else {
+                    // パラメータスライダー群
+                    VStack(alignment: .leading, spacing: 16) {
+                        let defs = kind.parameterDefinitions
+                        ForEach(Array(defs.enumerated()), id: \.offset) { index, def in
+                            let prevGroup = index > 0 ? defs[index - 1].group : nil
 
-                                    let rawValue = parameters[def.key] ?? def.defaultValue
-                                    let displayValue: Int = def.isBiPolar ? Int(round((rawValue - 0.5) * 200)) : Int(round(rawValue * 100))
-                                    let sign = (def.isBiPolar && displayValue > 0) ? "+" : ""
+                            if def.group != prevGroup, let groupName = def.group {
+                                Text(groupName)
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(accentColor.opacity(0.8))
+                                    .padding(.top, index > 0 ? 8 : 0)
+                                    .tracking(1.2)
+                            }
 
-                                    Text("\(sign)\(displayValue)")
-                                        .font(.system(size: 12, weight: .light, design: .monospaced))
-                                        .foregroundStyle(Theme.textPrimary)
+                            if kind == .exciter && def.key == "mode" {
+                                exciterModeControl(title: def.name)
+                            } else if kind == .bbe && def.key == "mode" {
+                                maximizerModeControl(title: def.name)
+                            } else if kind == .exciter && def.key == "openTone" {
+                                exciterOpenToneControl(title: def.name)
+                            } else {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack {
+                                        Text(def.name)
+                                            .font(.system(size: 12, weight: .light))
+                                            .foregroundStyle(Theme.textSecondary)
+                                        Spacer()
+
+                                        let rawValue = parameters[def.key] ?? def.defaultValue
+                                        let displayValue: Int = def.isBiPolar ? Int(round((rawValue - 0.5) * 200)) : Int(round(rawValue * 100))
+                                        let sign = (def.isBiPolar && displayValue > 0) ? "+" : ""
+
+                                        Text("\(sign)\(displayValue)")
+                                            .font(.system(size: 12, weight: .light, design: .monospaced))
+                                            .foregroundStyle(Theme.textPrimary)
+                                    }
+
+                                    AppearanceSlider(
+                                        value: Binding(
+                                            get: { parameters[def.key] ?? def.defaultValue },
+                                            set: { onParameterChange(def.key, $0) }
+                                        ),
+                                        in: def.range, accent: accentColor
+                                    )
+                                    .tint(isEnabled ? accentColor : Theme.textSecondary.opacity(0.3))
+                                    .accessibilityLabel(def.name)
+                                    .disabled(!isEnabled || !isInteractive)
                                 }
-
-                                AppearanceSlider(
-                                    value: Binding(
-                                        get: { parameters[def.key] ?? def.defaultValue },
-                                        set: { onParameterChange(def.key, $0) }
-                                    ),
-                                    in: def.range, accent: accentColor
-                                )
-                                .tint(isEnabled ? accentColor : Theme.textSecondary.opacity(0.3))
-                                .accessibilityLabel(def.name)
-                                .disabled(!isEnabled || !isInteractive)
                             }
                         }
                     }
@@ -869,54 +905,47 @@ struct HeadphoneSpatialCard: View {
     let onPresetChange: (HeadphoneHRTFPreset) -> Void
     let onParameterChange: (String, Double) -> Void
     let accentColor: Color
+    @State private var isExpanded = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(L10n.tr("headphone_spatial.title"))
-                        .font(.system(size: 20, weight: .light))
-                        .foregroundStyle(Theme.textPrimary)
+            EffectCardHeader(
+                title: L10n.tr("headphone_spatial.title"), isExpanded: $isExpanded,
+                isEnabled: isEnabled, isInteractive: isInteractive,
+                accentColor: accentColor, onToggle: onToggle
+            )
 
-                    Text(L10n.tr("headphone_spatial.description"))
-                        .font(.system(size: 11, weight: .light))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .lineLimit(nil)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 12)
-                Toggle(L10n.tr("headphone_spatial.title"), isOn: Binding(get: { isEnabled }, set: onToggle))
-                    .toggleStyle(AppearanceToggleStyle(accent: accentColor))
-                    .labelsHidden()
-                    .scaleEffect(Theme.isRealistic ? 1 : 0.9)
-                    .disabled(!isInteractive)
-            }
+            if isExpanded {
+                Text(L10n.tr("headphone_spatial.description"))
+                    .font(.system(size: 11, weight: .light))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            VStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.tr("headphone_spatial.parameter.hrtf_preset"))
-                        .font(.system(size: 12, weight: .light))
-                        .foregroundStyle(Theme.textSecondary)
+                VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(L10n.tr("headphone_spatial.parameter.hrtf_preset"))
+                            .font(.system(size: 12, weight: .light))
+                            .foregroundStyle(Theme.textSecondary)
 
-                    HStack(spacing: 8) {
-                        ForEach(HeadphoneHRTFPreset.allCases, id: \.self) { option in
-                            presetButton(for: option)
+                        HStack(spacing: 8) {
+                            ForEach(HeadphoneHRTFPreset.allCases, id: \.self) { option in
+                                presetButton(for: option)
+                            }
                         }
+                        .opacity((isEnabled && isInteractive) ? 1.0 : 0.5)
                     }
-                    .opacity((isEnabled && isInteractive) ? 1.0 : 0.5)
-                }
 
-                headphoneSlider(
-                    title: L10n.tr("headphone_spatial.parameter.spatial"),
-                    value: spatial,
-                    key: "spatial"
-                )
-                headphoneSlider(
-                    title: L10n.tr("headphone_spatial.parameter.crossfeed"),
-                    value: crossfeed,
-                    key: "crossfeed"
-                )
+                    headphoneSlider(
+                        title: L10n.tr("headphone_spatial.parameter.spatial"),
+                        value: spatial,
+                        key: "spatial"
+                    )
+                    headphoneSlider(
+                        title: L10n.tr("headphone_spatial.parameter.crossfeed"),
+                        value: crossfeed,
+                        key: "crossfeed"
+                    )
+                }
             }
         }
         .padding(Theme.innerPadding)

@@ -205,7 +205,7 @@
 "sync.retry" = "Retry Connection";
 "sync.retry.restarting" = "Searching again…";
 "sync.retry.searching" = "Restarting connection discovery on this iPhone.";
-"sync.retry.ready" = "Connection discovery restarted. Search again on your Mac as well.";
+"sync.retry.ready" = "Looking for your Mac. Keep Ongaku Desktop open on your Mac.";
 "sync.network_help" = "If your Mac cannot find this iPhone, allow Ongaku under Settings > Privacy & Security > Local Network and use the same Wi-Fi network as your Mac.";
 "sync.pairing.code" = "Pairing code: %@";
 "sync.pairing.title" = "Allow this Mac?";
@@ -484,5 +484,11 @@
 
 "sync.error.pairing_expired" = "The connection request expired. Start pairing again from your Mac.";
 
-"effect.graphic_equalizer.name" = "10-band equalizer";
+"effect.graphic_equalizer.name" = "10-Band Equalizer";
 "effect.graphic_equalizer.description" = "Adjust ten bands from 31 Hz to 16 kHz by −12 to +12 dB.";
+
+/* Effect card disclosure */
+"effects.collapse" = "Collapse parameters";
+"effects.expand" = "Expand parameters";
+"effects.expanded" = "Expanded";
+"effects.collapsed" = "Collapsed";
