@@ -7,11 +7,11 @@ enum L10n { static func tr(_ key: String) -> String { key } }
 struct LibraryIndexRegression {
     static func song(_ id: UInt64, _ artist: String, artistID: UInt64? = nil,
                      albumID: UInt64? = nil, local: Bool = false,
-                     album: String = "Album", albumArtist: String? = nil) -> SystemSong {
+                     album: String = "Album", albumArtist: String? = nil, folder: String = "/music") -> SystemSong {
         SystemSong(id: id, title: "Track \(id)", artist: artist, album: album,
                    artistID: artistID, albumID: albumID, discNumber: nil,
                    trackNumber: nil, duration: 120,
-                   url: local ? URL(fileURLWithPath: "/music/\(id).flac") : nil,
+                   url: local ? URL(fileURLWithPath: "\(folder)/\(id).flac") : nil,
                    albumArtist: albumArtist)
     }
 
@@ -59,6 +59,18 @@ struct LibraryIndexRegression {
         precondition(systemIndex.artists.count == 2)
         precondition(!systemIndex.artists.contains { $0.name == "Local Only" })
         print("PASS: local removal uses song source and preserves all system artists")
+
+        let synced = [
+            song(21, "Shared Artist", albumID: 51),
+            song(22, "Shared Artist", local: true, folder: "/music/Ongaku"),
+            song(23, "Shared Artist", local: true, albumArtist: "Different Credit", folder: "/imports"),
+            song(24, "Other Artist", local: true, folder: "/music/Ongaku")
+        ]
+        let syncedIndex = SystemLibraryIndex(songs: synced)
+        precondition(syncedIndex.albums.count == 2)
+        precondition(syncedIndex.artists.allSatisfy { $0.albumCount == 1 })
+        let sharedAlbum = SystemLibraryIndex.album(for: synced[0], in: syncedIndex.albums)
+        precondition(synced.filter { SystemLibraryIndex.contains($0, album: sharedAlbum) }.map(\.id) == [21, 22, 23])
 
         let missingIDs = [song(7, "Same Artist", album: "No ID"),
                           song(8, "Same Artist", albumID: 40, album: "Known ID")]

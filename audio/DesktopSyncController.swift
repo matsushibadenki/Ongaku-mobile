@@ -61,6 +61,19 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     private var pairingTimeoutWorkItem: DispatchWorkItem?
     private var isStarted = false
 
+    // Initialize once per process, before any receive callback can stage a file.
+    nonisolated private static let incomingStagingDirectory: Result<URL, Error> = Result {
+        let manager = FileManager.default
+        let directory = manager.temporaryDirectory.appendingPathComponent("OngakuSyncIncoming", isDirectory: true)
+        do {
+            try manager.removeItem(at: directory)
+        } catch CocoaError.fileNoSuchFile {
+            // A fresh install has no abandoned staging directory.
+        }
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
     override init() {
         super.init()
         session.delegate = self
@@ -398,6 +411,15 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         }
     }
 
+    // Match the reserve used by the Mac chunk receiver.
+    nonisolated static func canReceiveResource(fileSize: Int64, received: Int64, available: Int64?) -> Bool {
+        guard fileSize > 0 else { return false }
+        guard let available, available >= 0 else { return true }
+        let remaining = fileSize - min(fileSize, max(0, received))
+        let reserve: Int64 = 256 * 1_024 * 1_024
+        return remaining <= max(0, available - reserve)
+    }
+
     private func finishReceivedResource(name: String, temporaryURL: URL?, error: Error?) {
         guard let id = UUID(uuidString: name),
               let announcement = lock.withLock({ pendingResources.removeValue(forKey: id) }) else { return }
@@ -406,9 +428,12 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
             finishImport(announcement, error: CocoaError(.fileReadNoSuchFile)); return
         }
         // MCSession owns its temporary URL only for this delegate callback.
-        let staged = FileManager.default.temporaryDirectory.appendingPathComponent("sync-" + UUID().uuidString)
-            .appendingPathExtension(URL(fileURLWithPath: announcement.item.fileName).pathExtension)
-        do { try FileManager.default.moveItem(at: temporaryURL, to: staged) }
+        let staged: URL
+        do {
+            staged = try Self.incomingStagingDirectory.get().appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension(URL(fileURLWithPath: announcement.item.fileName).pathExtension)
+            try FileManager.default.moveItem(at: temporaryURL, to: staged)
+        }
         catch { finishImport(announcement, error: error); return }
         updateTransfer(id: id, phase: .verifying)
         lock.withLock {
@@ -431,10 +456,20 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
                     let destination: URL
                     if let existingURL, FileManager.default.fileExists(atPath: existingURL.path) {
                         destination = existingURL
+                        if existingURL.deletingLastPathComponent().standardizedFileURL == Self.managedLibraryDirectory.standardizedFileURL,
+                           try DeviceSyncFileIntegrity.verified(existingURL, matches: announcement.item) {
+                            try SyncedTrackMetadata.save(announcement.item, verifiedFile: existingURL, destination: existingURL)
+                        }
                     } else {
                         destination = try Self.uniqueLibraryDestination(for: announcement.item.fileName)
                         // Same-volume rename publishes the complete verified file atomically.
-                        try FileManager.default.moveItem(at: staged, to: destination)
+                        try SyncedTrackMetadata.save(announcement.item, verifiedFile: staged, destination: destination)
+                        do {
+                            try FileManager.default.moveItem(at: staged, to: destination)
+                        } catch {
+                            SyncedTrackMetadata.remove(for: destination)
+                            throw error
+                        }
                     }
                     await MainActor.run {
                         var item = announcement.item
@@ -541,9 +576,13 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         return (items, urls)
     }
 
+    nonisolated private static var managedLibraryDirectory: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Ongaku", isDirectory: true)
+    }
+
     nonisolated private static func uniqueLibraryDestination(for fileName: String) throws -> URL {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let directory = documents.appendingPathComponent("Ongaku", isDirectory: true)
+        let directory = managedLibraryDirectory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         let safeName = URL(fileURLWithPath: fileName).lastPathComponent
@@ -641,7 +680,19 @@ extension DesktopSyncController: MCSessionDelegate {
         fromPeer peerID: MCPeerID,
         with progress: Progress
     ) {
-        guard let id = UUID(uuidString: resourceName) else { return }
+        guard let id = UUID(uuidString: resourceName),
+              let announcement = lock.withLock({ pendingResources[id] }) else { return }
+        let available = try? FileManager.default.temporaryDirectory
+            .resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+        let size = announcement.item.fileSize
+        guard Self.canReceiveResource(fileSize: size, received: progress.completedUnitCount,
+                                      available: available.map(Int64.init)) else {
+            // Consume the announcement before cancel triggers the finish callback.
+            guard lock.withLock({ pendingResources.removeValue(forKey: id) }) != nil else { return }
+            progress.cancel()
+            finishImport(announcement, error: CocoaError(size > 0 ? .fileWriteOutOfSpace : .fileReadCorruptFile))
+            return
+        }
         observe(progress, transferID: id)
     }
 

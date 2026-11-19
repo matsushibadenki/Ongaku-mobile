@@ -10,6 +10,7 @@ import sys
 out=Path(sys.argv[1])
 s=Path('audio/DesktopSyncController.swift').read_text().replace('import UIKit\n','')
 s=s.replace('FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]', 'URL(fileURLWithPath: ProcessInfo.processInfo.environment["SYNC_TEST_ROOT"]!)')
+s=s.replace('manager.temporaryDirectory.appendingPathComponent("OngakuSyncIncoming"', 'URL(fileURLWithPath: ProcessInfo.processInfo.environment["SYNC_TEST_ROOT"]!).appendingPathComponent("OngakuSyncIncoming"')
 s+='\nextension DesktopSyncController { var regressionReceipts: [DeviceResourceReceipt] { resourceReceipts } }\n'
 (out/'Controller.swift').write_text(s)
 PY

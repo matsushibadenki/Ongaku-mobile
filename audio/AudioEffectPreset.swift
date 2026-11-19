@@ -195,7 +195,7 @@ enum RealtimeAudioEffectKind: String, CaseIterable, Identifiable {
                 EffectParameterDefinition(key: "intensity", name: L10n.tr("effect.parameter.intensity"), defaultValue: 0.78),
                 EffectParameterDefinition(key: "drive", name: L10n.tr("effect.parameter.drive"), defaultValue: 0.44),
                 EffectParameterDefinition(key: "tone", name: L10n.tr("effect.parameter.tone"), defaultValue: 0.50),
-                EffectParameterDefinition(key: "flutter", name: L10n.tr("effect.parameter.flutter"), defaultValue: 0.24),
+                EffectParameterDefinition(key: "flutter", name: L10n.tr("effect.parameter.flutter"), defaultValue: 0.0),
                 EffectParameterDefinition(key: "mc901", name: L10n.tr("effect.parameter.mc901"), defaultValue: 0.0)
             ]
         case .space:

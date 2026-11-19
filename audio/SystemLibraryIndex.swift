@@ -7,6 +7,11 @@ nonisolated struct SystemLibraryIndex {
     let albums: [SystemAlbum]
 
     init(songs: [SystemSong], normalize: (String) -> String = { $0 }) {
+        let localAlbumKeys = Set(songs.filter { $0.url?.isFileURL == true }.map(Self.namedAlbumKey))
+        func groupingKey(_ song: SystemSong) -> String {
+            let named = Self.namedAlbumKey(song)
+            return localAlbumKeys.contains(named) ? named : Self.albumKey(song)
+        }
         let artistGroups = Dictionary(grouping: songs, by: \.artist)
         var usedArtistIDs = Set<UInt64>()
         // Legacy caches used album-artist IDs for track artists, so two names
@@ -23,18 +28,18 @@ nonisolated struct SystemLibraryIndex {
             usedArtistIDs.insert(id)
             return SystemArtist(
                 id: id, name: name,
-                albumCount: Set(group.map(Self.albumKey)).count,
+                albumCount: Set(group.map(groupingKey)).count,
                 songCount: group.count,
                 normalizedSearchTerms: [normalize(name)]
             )
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
-        let albumGroups = Dictionary(grouping: songs, by: Self.albumKey)
+        let albumGroups = Dictionary(grouping: songs, by: groupingKey)
         var usedAlbumIDs = Set(songs.compactMap(\.albumID))
         albums = albumGroups.keys.sorted().compactMap { key in
             guard let group = albumGroups[key], let first = group.first else { return nil }
             let id: UInt64
-            if let albumID = first.albumID {
+            if !localAlbumKeys.contains(key), let albumID = first.albumID {
                 id = albumID
             } else {
                 var generated = Self.stableID(key)
@@ -48,7 +53,7 @@ nonisolated struct SystemLibraryIndex {
                 (performers.count == 1 ? first.artist : L10n.tr("library.various_artists"))
             return SystemAlbum(
                 id: id, title: first.album, artist: artist, songCount: group.count,
-                localIdentity: first.url?.isFileURL == true ? key : nil,
+                localIdentity: localAlbumKeys.contains(key) ? key : nil,
                 normalizedSearchTerms: [normalize(first.album), normalize(artist), normalize("\(artist) \(first.album)")]
             )
         }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
@@ -61,7 +66,7 @@ nonisolated struct SystemLibraryIndex {
     }
 
     static func contains(_ song: SystemSong, album: SystemAlbum) -> Bool {
-        if let identity = album.localIdentity { return albumKey(song) == identity }
+        if let identity = album.localIdentity { return namedAlbumKey(song) == identity }
         if let id = song.albumID { return id == album.id }
         if song.url?.isFileURL == true { return stableID(albumKey(song)) == album.id }
         return song.album == album.title && (song.albumArtist ?? song.artist) == album.artist
@@ -72,7 +77,7 @@ nonisolated struct SystemLibraryIndex {
     static func album(for song: SystemSong, in albums: [SystemAlbum]) -> SystemAlbum {
         if let match = albums.first(where: { contains(song, album: $0) }) { return match }
         return SystemAlbum(
-            id: song.albumID ?? stableID(albumKey(song)),
+            id: song.url?.isFileURL == true ? stableID(albumKey(song)) : (song.albumID ?? stableID(albumKey(song))),
             title: song.album, artist: song.albumArtist ?? song.artist, songCount: 1,
             localIdentity: song.url?.isFileURL == true ? albumKey(song) : nil
         )
@@ -85,13 +90,18 @@ nonisolated struct SystemLibraryIndex {
     }
 
     private static func albumKey(_ song: SystemSong) -> String {
+        if song.url?.isFileURL == true { return namedAlbumKey(song) }
         if let id = song.albumID { return "id:\(id)" }
-        if let url = song.url, url.isFileURL {
-            let folder = LocalAlbumFiles.albumDirectory(for: url).path
-            return "local:\(folder.utf8.count):\(folder):\(song.album)"
-        }
         let artist = song.albumArtist ?? song.artist
         return "name:\(artist.utf8.count):\(artist):\(song.album)"
+    }
+
+    // Synced and imported tracks can live in different folders or share a
+    // folder with other artists. Neither case changes their album identity.
+    private static func namedAlbumKey(_ song: SystemSong) -> String {
+        let artist = song.artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        let album = song.album.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "local-name:\(artist.utf8.count):\(artist):\(album)"
     }
 
     private static func stableID(_ value: String) -> UInt64 {

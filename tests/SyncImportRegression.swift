@@ -28,14 +28,23 @@ enum LocalMediaMetadataReader {
 }
 @main struct SyncImportRegression {
     @MainActor static func main() async throws {
+        let reserve: Int64 = 256 * 1_024 * 1_024
+        precondition(DesktopSyncController.canReceiveResource(fileSize: 100, received: 10, available: reserve + 90))
+        precondition(!DesktopSyncController.canReceiveResource(fileSize: 100, received: 10, available: reserve + 89))
+        precondition(!DesktopSyncController.canReceiveResource(fileSize: 0, received: 0, available: nil))
+        precondition(DesktopSyncController.canReceiveResource(fileSize: 100, received: 0, available: nil))
         let controller = DesktopSyncController()
         let peer = MCPeerID(displayName: "Regression Mac")
         let session = MCSession(peer: peer, securityIdentity: nil, encryptionPreference: .required)
         let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SYNC_TEST_ROOT"]!)
+        let staging = root.appendingPathComponent("OngakuSyncIncoming", isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        let abandoned = staging.appendingPathComponent("interrupted.m4a")
+        try Data([0]).write(to: abandoned)
         func receive(_ bytes: Data, title: String = "song.m4a", corrupt: Bool = false) throws -> UUID {
             let file = root.appendingPathComponent(UUID().uuidString + ".m4a")
             try bytes.write(to: file)
-            let item = DeviceSyncItem(id: UUID(), title: title, artist: "", album: "", fileName: title,
+            let item = DeviceSyncItem(id: UUID(), title: title, artist: "Mac Artist", album: "Mac Album", fileName: title,
                 fileSize: Int64(bytes.count), sha256: corrupt ? "invalid" : try DeviceSyncFileIntegrity.sha256(of: file), modifiedAt: .now)
             let id = UUID()
             let announcement = DeviceSyncResourceAnnouncement(transferID: id, direction: .macToPhone, item: item)
@@ -64,10 +73,14 @@ enum LocalMediaMetadataReader {
             guard case .failed = state(id) else { fatalError("Invalid import must fail") }
         }
         precondition(controller.localItems.count == 1, "Duplicate/stale refresh damaged index")
-        let files = try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("Ongaku"), includingPropertiesForKeys: nil)
+        let files = try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("Ongaku"), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         precondition(files.count == 1, "Duplicate/invalid files published")
         let stored = try Data(contentsOf: files[0])
         precondition(stored == Data([1,2,3]))
+        let synced = SyncedTrackMetadata.load(for: files[0])
+        precondition(synced?.artist == "Mac Artist" && synced?.album == "Mac Album")
+        let stagingFiles = try FileManager.default.contentsOfDirectory(atPath: staging.path)
+        precondition(stagingFiles.isEmpty, "Abandoned and processed staging files must be reclaimed")
         let receipts = controller.regressionReceipts
         precondition(receipts.count == 5)
         precondition(receipts.filter { $0.error == nil }.count == 2)

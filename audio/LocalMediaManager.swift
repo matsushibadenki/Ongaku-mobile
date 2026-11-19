@@ -205,7 +205,22 @@ final class LocalMediaManager: @unchecked Sendable {
             )
         }
         saveMetadataCache(refreshedCache)
-        return sortedResults.map(\.1) + GoogleDriveLibraryStore.shared.localTracks()
+        return sortedResults.map { _, track in
+            guard track.url.deletingLastPathComponent().standardizedFileURL == ongakuDirectory.standardizedFileURL,
+                  let synced = SyncedTrackMetadata.load(for: track.url) else { return track }
+            func syncedValue(_ tagged: String, placeholder: String, from sender: String) -> String {
+                let value = sender.trimmingCharacters(in: .whitespacesAndNewlines)
+                return value.isEmpty || value == placeholder ? tagged : value
+            }
+            return LocalTrackMetadata(
+                url: track.url,
+                title: syncedValue(track.title, placeholder: track.url.deletingPathExtension().lastPathComponent, from: synced.title),
+                artist: syncedValue(track.artist, placeholder: "Unknown Artist", from: synced.artist),
+                album: syncedValue(track.album, placeholder: ongakuDirectory.lastPathComponent, from: synced.album),
+                duration: track.duration, trackNumber: track.trackNumber, discNumber: track.discNumber,
+                albumArtist: track.albumArtist
+            )
+        } + GoogleDriveLibraryStore.shared.localTracks()
     }
 
     private func loadMetadataCache() -> [CachedLocalTrack] {

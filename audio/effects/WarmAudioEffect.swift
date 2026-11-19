@@ -198,7 +198,7 @@ final class WarmAudioEffect: AudioEffectNode {
         let intensity = clamped(setting.parameters["intensity"], defaultValue: 0.78)
         let drive = clamped(setting.parameters["drive"], defaultValue: 0.44)
         let tone = clamped(setting.parameters["tone"], defaultValue: 0.50)
-        let flutter = clamped(setting.parameters["flutter"], defaultValue: 0.24)
+        let flutter = clamped(setting.parameters["flutter"], defaultValue: 0.0)
         let hybrid = clamped(setting.parameters["mc901"], defaultValue: 0.0)
 
         let intensityCurve = pow(intensity, 0.90)
@@ -270,8 +270,12 @@ final class WarmAudioEffect: AudioEffectNode {
         highReverb.bypass = !hasWetSignal
 
         mainMixer.outputVolume = 1.0
-        lowDownsampleMixer.outputVolume = Float(driveCurve * 0.10 * intensityCurve)
-        highDownsampleMixer.outputVolume = Float((driveCurve * 0.15 + hybridCurve * 0.05) * intensityCurve)
+        // Add a small amount of band-limited color without raising the dry level.
+        let lowMix = Float(driveCurve * 0.07 * intensityCurve)
+        let highMix = Float((driveCurve * 0.09 + hybridCurve * 0.03) * intensityCurve)
+        lowDownsampleMixer.outputVolume = lowMix
+        highDownsampleMixer.outputVolume = highMix
+        dryMixer.outputVolume = 1 / (1 + max(lowMix, highMix))
 
         // --- Wow / Flutter ---
         flutterDepth = flutterCurve * 0.016 * intensityCurve

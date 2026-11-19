@@ -668,11 +668,12 @@ final class HiResPlaybackEngine {
         )
     }
 
-    var finalOutputLevels: (peakDBFS: Float, rmsDBFS: Float, spectrum: [Float]) {
+    var finalOutputLevels: (peakDBFS: Float, rmsDBFS: Float, sourceRMSDBFS: Float, spectrum: [Float]) {
         ensureEffectLevelMetersInstalled()
         let snapshot = meterLevels.snapshot()
         let levels = snapshot.last ?? .empty
-        return (levels.peakDBFS, levels.rmsDBFS, currentSpectrum)
+        let source = snapshot.indices.contains(effectPipeline.count + 1) ? snapshot[effectPipeline.count + 1] : .empty
+        return (levels.peakDBFS, levels.rmsDBFS, source.rmsDBFS, currentSpectrum)
     }
 
     /// Polls render cycles separately from meter-tap delivery. Neither event
@@ -759,7 +760,7 @@ final class HiResPlaybackEngine {
 
     init() {
         // Automatic-DSP output + every effect output + true main output.
-        let meterCount = effectPipeline.count + 2
+        let meterCount = effectPipeline.count + 3
         if #available(iOS 16.0, *) {
             meterLevels = ModernMeterLevelStore(count: meterCount)
         } else {
@@ -2550,7 +2551,8 @@ final class HiResPlaybackEngine {
         for (index, effect) in effectPipeline.enumerated() {
             targets.append((index + 1, effect.outputNode))
         }
-        targets.append((effectPipeline.count + 1, engine.mainMixerNode))
+        targets.append((effectPipeline.count + 1, sourceMixer))
+        targets.append((effectPipeline.count + 2, engine.mainMixerNode))
         
         let meterCount = targets.count
         if #available(iOS 16.0, *) {
@@ -2613,7 +2615,11 @@ final class HiResPlaybackEngine {
     }
 
     private func measuredEffectBoostFromAudits(effectSettings: [RealtimeAudioEffectSetting]) -> Float? {
-        let enabledKinds = Set(effectSettings.filter(\.isEnabled).map(\.kind))
+        // Graphic EQ already reports the sum of positive band gains. A cut
+        // can change waveform peaks without adding gain at any frequency.
+        let enabledKinds = Set(effectSettings.filter {
+            $0.isEnabled && $0.kind != .graphicEqualizer
+        }.map(\.kind))
         guard !enabledKinds.isEmpty else {
             smoothedMeasuredEffectBoostDB = 0
             return 0

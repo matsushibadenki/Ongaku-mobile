@@ -1989,7 +1989,10 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         let albumIDs = Set(artistSongs.compactMap(\.albumID))
         let fallbackSongs = artistSongs.filter { $0.albumID == nil }
         return systemAlbums.filter { album in
-            albumIDs.contains(album.id) || fallbackSongs.contains { SystemLibraryIndex.contains($0, album: album) }
+            if album.localIdentity != nil {
+                return artistSongs.contains { SystemLibraryIndex.contains($0, album: album) }
+            }
+            return albumIDs.contains(album.id) || fallbackSongs.contains { SystemLibraryIndex.contains($0, album: album) }
         }
     }
 
@@ -3111,7 +3114,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         }
 
         let levels = hiResPlaybackEngine.finalOutputLevels
-        updateVUMeterValue(rmsDBFS: levels.rmsDBFS)
+        updateVUMeterValue(rmsDBFS: levels.sourceRMSDBFS)
 
         // 微小変化の連続Publishを抑えてメインスレッドの再描画負荷を下げる
         if abs(levels.rmsDBFS - currentOutputRMS) > 0.2 {

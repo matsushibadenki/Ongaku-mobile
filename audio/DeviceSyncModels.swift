@@ -255,3 +255,39 @@ nonisolated enum DeviceSyncFileIntegrity {
         return UUID(uuidString: formatted) ?? UUID()
     }
 }
+
+// Keep catalog metadata with a verified import when it is absent from the audio tags.
+nonisolated struct SyncedTrackMetadata: Codable, Sendable {
+    let title: String
+    let artist: String
+    let album: String
+    let size: Int
+    let modifiedAt: Date
+
+    private static func sidecar(for audio: URL) -> URL {
+        audio.deletingLastPathComponent()
+            .appendingPathComponent("." + audio.lastPathComponent + ".ongaku-sync.json")
+    }
+
+    static func save(_ item: DeviceSyncItem, verifiedFile: URL, destination: URL) throws {
+        let values = try verifiedFile.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        guard let size = values.fileSize, let modifiedAt = values.contentModificationDate else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        let metadata = Self(title: item.title, artist: item.artist, album: item.album,
+                            size: size, modifiedAt: modifiedAt)
+        try JSONEncoder().encode(metadata).write(to: sidecar(for: destination), options: .atomic)
+    }
+
+    static func load(for audio: URL) -> Self? {
+        guard let data = try? Data(contentsOf: sidecar(for: audio)),
+              let metadata = try? JSONDecoder().decode(Self.self, from: data),
+              let values = try? audio.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+              values.fileSize == metadata.size, values.contentModificationDate == metadata.modifiedAt else { return nil }
+        return metadata
+    }
+
+    static func remove(for audio: URL) {
+        try? FileManager.default.removeItem(at: sidecar(for: audio))
+    }
+}
