@@ -118,7 +118,7 @@ final class ShippingTransportHost {
 ''']
 methods = ['    func play(fadeInDuration:', '    private func beginTransportFadeIn(',
            '    private func rampTransportVolume(', '    private var transportDrainDuration:', '    func pause()',
-           '    private func finishTransportPause(', '    func stop(afterDrain:',
+           '    private func fadeOutAndDrainTransport(', '    private func finishTransportPause(', '    func stop(afterDrain:',
            '    private func requestTransportStop(', '    private func finishTransportStop(', '    private func handlePlaybackEnd(', '    func seek(to ', '    var isPlaying: Bool', '    var playbackScheduleID:', '    var hasReachedPlaybackEnd:']
 for method in methods:
     text = block(method).replace('private func ', 'func ').replace('AVAudioSession.', 'TestSession.')

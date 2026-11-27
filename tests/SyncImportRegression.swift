@@ -73,6 +73,13 @@ enum LocalMediaMetadataReader {
             guard case .failed = state(id) else { fatalError("Invalid import must fail") }
         }
         precondition(controller.localItems.count == 1, "Duplicate/stale refresh damaged index")
+        let committed = controller.localItems[0]
+        precondition(controller.hasLocalCopy(of: committed))
+        let cancelledRefresh = Task { await controller.refreshLocalLibrary() }
+        cancelledRefresh.cancel()
+        await cancelledRefresh.value
+        precondition(controller.localItems == [committed] && controller.hasLocalCopy(of: committed),
+                     "Cancelled scan replaced the committed library")
         let files = try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("Ongaku"), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         precondition(files.count == 1, "Duplicate/invalid files published")
         let stored = try Data(contentsOf: files[0])
@@ -84,6 +91,20 @@ enum LocalMediaMetadataReader {
         let receipts = controller.regressionReceipts
         precondition(receipts.count == 5)
         precondition(receipts.filter { $0.error == nil }.count == 2)
-        print("PASS: duplicate serialization, stale refresh, incremental index, corrupt hash, unreadable media, unsupported extension, commit receipts (7 groups)")
+        // The path can be edited between a library scan and a duplicate transfer.
+        let edited = Data([4, 5, 6])
+        try edited.write(to: files[0])
+        let replacement = try receive(stored)
+        for _ in 0..<100 {
+            if state(replacement) == .completed { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        precondition(state(replacement) == .completed)
+        let preserved = try Data(contentsOf: files[0])
+        precondition(preserved == edited)
+        let restored = root.appendingPathComponent("Ongaku").appendingPathComponent(controller.localItems[0].fileName)
+        let restoredBytes = try Data(contentsOf: restored)
+        precondition(restoredBytes == stored && restored != files[0])
+        print("PASS: duplicate serialization, stale refresh, incremental index, corrupt hash, unreadable media, unsupported extension, commit receipts, cancelled refresh, stale destination (9 groups)")
     }
 }

@@ -52,8 +52,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     private var resourceReceipts: [DeviceResourceReceipt] = []
     private var libraryNotification: DispatchWorkItem?
     private let lock = NSLock()
-    private var localURLs: [UUID: URL] = [:]
-    private var localHashes: Set<String> = []
+    @MainActor private var urlsByHash: [String: URL] = [:]
     private var pendingResources: [UUID: DeviceSyncResourceAnnouncement] = [:]
     private var invitationHandlers: [UUID: (Bool, MCSession?) -> Void] = [:]
     private var advertisingRetryWorkItem: DispatchWorkItem?
@@ -241,27 +240,23 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: readyWorkItem)
     }
 
+    @MainActor
     func refreshLocalLibrary() async {
-        let version = lock.withLock { () -> (Int, Int) in
-            refreshGeneration += 1
-            return (libraryRevision, refreshGeneration)
-        }
+        refreshGeneration += 1
+        let generation = refreshGeneration
+        let revision = libraryRevision
         let tracks = await LocalMediaManager.shared.scanLocalFiles()
         let built = await Task.detached(priority: .utility) {
             Self.makeSyncLibrary(from: tracks)
         }.value
 
-        let accepted = lock.withLock { () -> Bool in
-            guard libraryRevision == version.0, refreshGeneration == version.1 else { return false }
-            localURLs = built.urls
-            localHashes = Set(built.items.map(\.sha256))
-            return true
-        }
-        guard accepted else { return }
+        guard !Task.isCancelled, generation == refreshGeneration, revision == libraryRevision else { return }
+        urlsByHash = built.urlsByHash
         localItems = built.items
         sendManifestIfConnected()
     }
 
+    @MainActor
     func uploadToMac(_ item: DeviceSyncItem) {
         sendLocalItem(item.id, direction: .phoneToMac)
     }
@@ -270,8 +265,9 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         send(.requestItem(item.id))
     }
 
+    @MainActor
     func hasLocalCopy(of item: DeviceSyncItem) -> Bool {
-        lock.withLock { localHashes.contains(item.sha256) }
+        urlsByHash[item.sha256] != nil
     }
 
     private func beginAdvertising() {
@@ -341,9 +337,10 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         }
     }
 
+    @MainActor
     private func sendLocalItem(_ id: UUID, direction: DeviceSyncDirection) {
         guard let item = localItems.first(where: { $0.id == id }),
-              let url = lock.withLock({ localURLs[id] }),
+              let url = urlsByHash[item.sha256],
               let peer = session.connectedPeers.first else { return }
 
         let transferID = UUID()
@@ -393,7 +390,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
                 }
             }
         case .requestItem(let id):
-            sendLocalItem(id, direction: .phoneToMac)
+            DispatchQueue.main.async { [weak self] in self?.sendLocalItem(id, direction: .phoneToMac) }
         case .resource(let announcement):
             lock.withLock { pendingResources[announcement.transferID] = announcement }
             updateTransfer(DeviceTransferState(
@@ -450,14 +447,13 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
                     let metadata = try await LocalMediaMetadataReader.read(staged)
                     guard metadata.duration > 0 else { throw CocoaError(.fileReadCorruptFile) }
                     let existingURL = await MainActor.run {
-                        self.localItems.first { $0.sha256 == announcement.item.sha256 }
-                            .flatMap { item in self.lock.withLock { self.localURLs[item.id] } }
+                        self.urlsByHash[announcement.item.sha256]
                     }
                     let destination: URL
-                    if let existingURL, FileManager.default.fileExists(atPath: existingURL.path) {
+                    if let existingURL, FileManager.default.fileExists(atPath: existingURL.path),
+                       try DeviceSyncFileIntegrity.verified(existingURL, matches: announcement.item) {
                         destination = existingURL
-                        if existingURL.deletingLastPathComponent().standardizedFileURL == Self.managedLibraryDirectory.standardizedFileURL,
-                           try DeviceSyncFileIntegrity.verified(existingURL, matches: announcement.item) {
+                        if existingURL.deletingLastPathComponent().standardizedFileURL == Self.managedLibraryDirectory.standardizedFileURL {
                             try SyncedTrackMetadata.save(announcement.item, verifiedFile: existingURL, destination: existingURL)
                         }
                     } else {
@@ -477,11 +473,8 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
                         item.fileName = destination.lastPathComponent
                         // Preserve the sender's display metadata; staging URLs must not
                         // become fallback titles/albums for untagged audio.
-                        self.lock.withLock {
-                            self.libraryRevision += 1
-                            self.localURLs[item.id] = destination
-                            self.localHashes.insert(item.sha256)
-                        }
+                        self.libraryRevision += 1
+                        self.urlsByHash[item.sha256] = destination
                         self.localItems.removeAll { $0.sha256 == item.sha256 }
                         self.localItems.append(item)
                         self.localItems.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -545,15 +538,14 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
 
     nonisolated private static func makeSyncLibrary(
         from tracks: [LocalTrackMetadata]
-    ) -> (items: [DeviceSyncItem], urls: [UUID: URL]) {
+    ) -> (items: [DeviceSyncItem], urlsByHash: [String: URL]) {
         var items: [DeviceSyncItem] = []
-        var urls: [UUID: URL] = [:]
-        var hashes: Set<String> = []
+        var urlsByHash: [String: URL] = [:]
 
         for track in tracks {
             do {
                 let digest = try DeviceSyncFileIntegrity.sha256(of: track.url)
-                guard hashes.insert(digest).inserted else { continue }
+                guard urlsByHash[digest] == nil else { continue }
                 let values = try track.url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
                 let item = DeviceSyncItem(
                     id: DeviceSyncFileIntegrity.stableID(forSHA256: digest),
@@ -566,14 +558,14 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
                     modifiedAt: values.contentModificationDate ?? .now
                 )
                 items.append(item)
-                urls[item.id] = track.url
+                urlsByHash[digest] = track.url
             } catch {
                 continue
             }
         }
 
         items.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        return (items, urls)
+        return (items, urlsByHash)
     }
 
     nonisolated private static var managedLibraryDirectory: URL {

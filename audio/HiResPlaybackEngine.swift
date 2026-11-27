@@ -1108,11 +1108,16 @@ final class HiResPlaybackEngine {
         }
         // Keep both handoff sources and the rack alive while the final output
         // descends. Cutting either schedule first can expose a nonzero sample.
+        fadeOutAndDrainTransport(token: token) { [weak self] in
+            self?.finishTransportPause(position: position, token: token)
+        }
+    }
+
+    private func fadeOutAndDrainTransport(token: UInt64, completion: @escaping () -> Void) {
         rampTransportVolume(to: 0, duration: 0.024, token: token) { [weak self] in
             guard let self else { return }
-            let drain = self.transportDrainDuration
-            DispatchQueue.main.asyncAfter(deadline: .now() + drain) { [weak self] in
-                self?.finishTransportPause(position: position, token: token)
+            DispatchQueue.main.asyncAfter(deadline: .now() + self.transportDrainDuration) {
+                completion()
             }
         }
     }
@@ -1175,12 +1180,8 @@ final class HiResPlaybackEngine {
             finishTransportStop(token: token)
             return
         }
-        rampTransportVolume(to: 0, duration: 0.024, token: token) { [weak self] in
-            guard let self else { return }
-            let drain = self.transportDrainDuration
-            DispatchQueue.main.asyncAfter(deadline: .now() + drain) { [weak self] in
-                self?.finishTransportStop(token: token)
-            }
+        fadeOutAndDrainTransport(token: token) { [weak self] in
+            self?.finishTransportStop(token: token)
         }
     }
 
