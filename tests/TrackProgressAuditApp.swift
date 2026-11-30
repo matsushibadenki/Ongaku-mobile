@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import MediaPlayer
 
 @main struct TrackProgressAuditApp: App {
     var body: some Scene { WindowGroup { Text("Track progress audit").task { await run() } } }
@@ -33,8 +34,20 @@ import AVFoundation
             }
             if vm.isAlbumRepeatEnabled { vm.toggleAlbumRepeat() }
             if vm.isSingleTrackRepeatEnabled { vm.toggleSingleTrackRepeat() }
+            func matchesNowPlaying(_ song: SystemSong, rate: Double) -> Bool {
+                let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
+                return info?[MPMediaItemPropertyTitle] as? String == song.title
+                    && (info?[MPNowPlayingInfoPropertyPlaybackRate] as? NSNumber)?.doubleValue == rate
+                    && vm.isPlaying == (rate == 1)
+            }
             vm.playSystemQueue(songs, startAt: 0, title: nil)
             try await wait("first track never started") { vm.isPlaying && vm.lyricsPlaybackTime > 0.1 }
+            try await wait("first song publication mismatch") { matchesNowPlaying(songs[0], rate: 1) }
+            vm.togglePlayback()
+            try await wait("pause publication mismatch") { matchesNowPlaying(songs[0], rate: 0) }
+            vm.togglePlayback()
+            try await wait("resume publication mismatch") { matchesNowPlaying(songs[0], rate: 1) }
+            log("PASS: app and Now Playing title/rate agree on play, pause and resume")
             let engine = Mirror(reflecting: vm).children.first {
                 $0.label?.contains("hiResPlaybackEngine") == true
             }!.value as! HiResPlaybackEngine
@@ -42,8 +55,10 @@ import AVFoundation
             // timer must consume retained EOF and drive the actual queue.
             engine.onPlaybackEnded = nil
             try await wait("missing callback stranded next track") { vm.isSongActive(songs[1]) && vm.isPlaying }
+            try await wait("next song publication mismatch") { matchesNowPlaying(songs[1], rate: 1) }
             log("PASS: real ViewModel/engine reaches next song with completion delivery removed")
             try await wait("final track did not stop") { !vm.isPlaying && vm.progress == 1 }
+            try await wait("final stop publication mismatch") { matchesNowPlaying(songs[1], rate: 0) }
             log("PASS: real queue stops at final EOF with repeat off")
 
             vm.toggleSingleTrackRepeat()

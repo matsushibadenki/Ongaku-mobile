@@ -7,15 +7,19 @@ struct DesktopSyncView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                connectionSection
-                overlayReceiptSection
-                phoneLibrarySection
-                macLibrarySection
-                transferSection
+            VStack(spacing: 0) {
+                List {
+                    connectionSection
+                    if isConnected {
+                        phoneLibrarySection
+                        macLibrarySection
+                    }
+                    overlayReceiptSection
+                }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                if let transfer = sync.transfers.first { DesktopSyncTransferStatus(transfer: transfer) }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
             .background(AppBackground().ignoresSafeArea())
             .navigationTitle(L10n.tr("sync.title"))
             .toolbar {
@@ -35,7 +39,7 @@ struct DesktopSyncView: View {
     @ViewBuilder
     private var overlayReceiptSection: some View {
         if !sync.overlayReceiptHistory.isEmpty {
-            Section(L10n.tr("sync.overlay.receipt.title")) {
+            DisclosureGroup(L10n.tr("sync.overlay.receipt.title")) {
                 ForEach(sync.overlayReceiptHistory.prefix(5)) { receipt in
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: "checkmark.seal.fill")
@@ -75,10 +79,12 @@ struct DesktopSyncView: View {
                     Text(connectionTitle)
                         .font(.headline)
                         .foregroundStyle(Theme.textPrimary)
-                    Text(connectionDetail)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !isConnected {
+                        Text(connectionDetail)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .padding(.vertical, 6)
@@ -87,7 +93,7 @@ struct DesktopSyncView: View {
                 Button(L10n.tr("sync.disconnect"), role: .destructive) {
                     sync.disconnect()
                 }
-            } else {
+            } else if !isConnecting {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     sync.retryDiscovery()
@@ -109,30 +115,12 @@ struct DesktopSyncView: View {
                     }
                 }
                 .disabled(sync.discoveryRetryFeedback == .restarting)
-
-                if let feedback = sync.discoveryRetryFeedback {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: feedback == .restarting
-                            ? "dot.radiowaves.left.and.right"
-                            : "checkmark.circle.fill")
-                            .foregroundStyle(feedback == .restarting ? Color.primary : Color.green)
-                        Text(feedback == .restarting
-                            ? L10n.tr("sync.retry.searching")
-                            : L10n.tr("sync.retry.ready"))
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
             }
         } header: {
             Text(L10n.tr("sync.connection"))
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
+            if !isConnected && !isConnecting {
                 Text(L10n.tr("sync.pairing.code", sync.pairingCode))
-                Text(L10n.tr("sync.network_help"))
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .animation(.easeInOut(duration: 0.2), value: sync.discoveryRetryFeedback)
@@ -163,68 +151,29 @@ struct DesktopSyncView: View {
 
     private var macLibrarySection: some View {
         Section(L10n.tr("sync.on_mac")) {
-            if !isConnected {
-                Text(L10n.tr("sync.mac_connect_first"))
-                    .foregroundStyle(Theme.textSecondary)
-            } else if sync.remoteItems.isEmpty {
+            if sync.remoteItems.isEmpty {
                 Text(L10n.tr("sync.mac_empty"))
                     .foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(sync.remoteItems) { item in
+                    let hasCopy = sync.hasLocalCopy(of: item)
                     trackRow(item: item) {
                         Button {
                             sync.downloadFromMac(item)
                         } label: {
-                            if sync.hasLocalCopy(of: item) {
+                            if hasCopy {
                                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                             } else {
                                 SettingsNeutralIcon(systemImage: "arrow.down.to.line")
                             }
                         }
                         .accessibilityLabel(L10n.tr("sync.download_from_mac"))
-                        .disabled(sync.hasLocalCopy(of: item))
+                        .disabled(hasCopy)
                     }
                 }
             }
         }
         .listRowBackground(Theme.secondaryBackground)
-    }
-
-    @ViewBuilder
-    private var transferSection: some View {
-        if let transfer = sync.transfers.first {
-            Section(L10n.tr("sync.latest_transfer")) {
-                HStack(spacing: 12) {
-                    if transfer.phase == .preparing
-                        || transfer.phase == .transferring
-                        || transfer.phase == .verifying {
-                        ProgressView()
-                    } else {
-                        Image(systemName: transfer.phase == .completed
-                            ? "checkmark.circle.fill"
-                            : "exclamationmark.circle.fill")
-                            .foregroundStyle(transfer.phase == .completed ? .green : .red)
-                    }
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(transfer.item.title)
-                            .foregroundStyle(Theme.textPrimary)
-                            .lineLimit(1)
-                        if transfer.phase == .transferring {
-                            ProgressView(value: transfer.fractionCompleted)
-                            Text(transfer.fractionCompleted, format: .percent.precision(.fractionLength(0)))
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        Text(transferDescription(transfer.phase))
-                            .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .listRowBackground(Theme.secondaryBackground)
-        }
     }
 
     private func trackRow<Accessory: View>(
@@ -250,6 +199,11 @@ struct DesktopSyncView: View {
             accessory()
         }
         .padding(.vertical, 4)
+    }
+
+    private var isConnecting: Bool {
+        if case .connecting = sync.connectionState { return true }
+        return false
     }
 
     private var isConnected: Bool {
@@ -289,6 +243,54 @@ struct DesktopSyncView: View {
         return metadata.isEmpty
             ? ByteCountFormatter.string(fromByteCount: item.fileSize, countStyle: .file)
             : metadata
+    }
+
+
+}
+
+struct DesktopSyncTransferStatus: View {
+    let transfer: DeviceTransferState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L10n.tr("sync.latest_transfer"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 12) {
+                if transfer.phase == .preparing
+                    || transfer.phase == .transferring
+                    || transfer.phase == .verifying {
+                    ProgressView()
+                } else {
+                    Image(systemName: transfer.phase == .completed
+                        ? "checkmark.circle.fill"
+                        : "exclamationmark.circle.fill")
+                        .foregroundStyle(transfer.phase == .completed ? .green : .red)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(transfer.item.title)
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    if transfer.phase == .transferring {
+                        ProgressView(value: transfer.fractionCompleted)
+                        Text(transfer.fractionCompleted, format: .percent.precision(.fractionLength(0)))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text(transferDescription(transfer.phase))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Theme.secondaryBackground)
+        .accessibilityIdentifier("sync.transfer.status")
+        .onAppear { PlaybackDebugLogger.event("sync.transfer.status_visible") }
     }
 
     private func transferDescription(_ phase: DeviceTransferState.Phase) -> String {

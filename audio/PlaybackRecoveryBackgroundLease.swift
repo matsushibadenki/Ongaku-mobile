@@ -1,7 +1,6 @@
 import UIKit
 
-/// Request only the finite time needed to reactivate audio. This does not
-/// keep a suspended app alive indefinitely or play silence in the background.
+/// Keeps a queue transition or session recovery runnable while audio is between tracks.
 @MainActor
 final class PlaybackRecoveryBackgroundLease {
     private var identifier: UIBackgroundTaskIdentifier = .invalid

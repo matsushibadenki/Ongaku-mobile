@@ -629,8 +629,16 @@ final class HiResPlaybackEngine {
     }
 
     var isPlaying: Bool {
-        !transportStopPending && pendingTransportPause == nil && activePlayerNode.isPlaying && engine.isRunning
+        !hasReachedPlaybackEnd && !transportStopPending && pendingTransportPause == nil
+            && activePlayerNode.isPlaying && engine.isRunning
     }
+
+    /// An audible schedule still expects frames even if its node unexpectedly stops.
+    var expectsPlaybackProgress: Bool {
+        playbackStartedAt != nil && !transportStopPending && pendingTransportPause == nil && !transportSeekPending
+    }
+
+    var presentationTime: TimeInterval { pendingTransportSeekPosition ?? currentTime() }
 
     var isEngineRunning: Bool {
         engine.isRunning

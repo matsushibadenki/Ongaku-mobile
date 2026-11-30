@@ -49,13 +49,14 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     private var incomingTail: Task<Void, Never>?
     private var libraryRevision = 0
     private var refreshGeneration = 0
+    @MainActor private var refreshTask: Task<Void, Never>?
     private var resourceReceipts: [DeviceResourceReceipt] = []
     private var libraryNotification: DispatchWorkItem?
     private let lock = NSLock()
     @MainActor private var urlsByHash: [String: URL] = [:]
     private var pendingResources: [UUID: DeviceSyncResourceAnnouncement] = [:]
     private var invitationHandlers: [UUID: (Bool, MCSession?) -> Void] = [:]
-    private var advertisingRetryWorkItem: DispatchWorkItem?
+    private var isAdvertising = false
     private var discoveryFeedbackWorkItem: DispatchWorkItem?
     private var pairingTimeoutWorkItem: DispatchWorkItem?
     private var isStarted = false
@@ -100,8 +101,6 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
 
     func stop() {
         isStarted = false
-        advertisingRetryWorkItem?.cancel()
-        advertisingRetryWorkItem = nil
         discoveryFeedbackWorkItem?.cancel()
         discoveryFeedbackWorkItem = nil
         discoveryRetryFeedback = nil
@@ -115,6 +114,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         handlers.forEach { $0(false, nil) }
         pairingRequest = nil
         advertiser.stopAdvertisingPeer()
+        isAdvertising = false
         session.disconnect()
         connectionState = .disconnected
         remoteItems = []
@@ -137,7 +137,19 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         if pairingRequest?.id == request.id { pairingRequest = nil }
         connectionState = .connecting(request.deviceName)
         PlaybackDebugLogger.event("sync.pairing.accepted request=\(request.id)")
+        let timeout = DispatchWorkItem { [weak self] in self?.expireAcceptedPairing() }
+        pairingTimeoutWorkItem = timeout
+        DispatchQueue.main.asyncAfter(deadline: .now() + DeviceSyncService.connectionAttemptTimeout, execute: timeout)
         handler(true, session)
+    }
+
+    private func expireAcceptedPairing() {
+        guard case .connecting = connectionState, session.connectedPeers.isEmpty else { return }
+        pairingTimeoutWorkItem = nil
+        PlaybackDebugLogger.event("sync.pairing.handshake_timeout")
+        session.disconnect()
+        beginAdvertising()
+        connectionState = .failed(L10n.tr("sync.error.handshake_timeout"))
     }
 
     func declinePairing(_ request: DesktopPairingRequest) {
@@ -163,13 +175,15 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
 
     private func registerPairingInvitation(_ request: DesktopPairingRequest,
                                           handler: @escaping (Bool, MCSession?) -> Void) {
-        guard isStarted, lock.withLock({ invitationHandlers.isEmpty }) else {
+        guard isStarted, session.connectedPeers.isEmpty, lock.withLock({ invitationHandlers.isEmpty }) else {
+            handler(false, nil)
+            return
+        }
+        if case .connecting = connectionState {
             handler(false, nil)
             return
         }
         lock.withLock { invitationHandlers[request.id] = handler }
-        advertisingRetryWorkItem?.cancel()
-        advertisingRetryWorkItem = nil
         pairingRequest = request
         PlaybackDebugLogger.event("sync.pairing.received request=\(request.id)")
         let timeout = DispatchWorkItem { [weak self] in self?.expirePairingRequest(request.id) }
@@ -211,6 +225,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
               lock.withLock({ invitationHandlers.isEmpty }) else { return }
         if case .connecting = connectionState { return }
         advertiser.stopAdvertisingPeer()
+        isAdvertising = false
         advertiser.delegate = nil
         advertiser = MCNearbyServiceAdvertiser(peer: peerID,
             discoveryInfo: ["code": pairingCode, "reconnectRequest": UUID().uuidString],
@@ -245,15 +260,32 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         refreshGeneration += 1
         let generation = refreshGeneration
         let revision = libraryRevision
-        let tracks = await LocalMediaManager.shared.scanLocalFiles()
-        let built = await Task.detached(priority: .utility) {
-            Self.makeSyncLibrary(from: tracks)
-        }.value
+        refreshTask?.cancel()
+        let task = Task { [weak self] in
+            let tracks = await LocalMediaManager.shared.scanLocalFiles()
+            guard !Task.isCancelled else { return }
+            let worker = Task.detached(priority: .utility) {
+                Self.makeSyncLibrary(from: tracks)
+            }
+            let built = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
 
-        guard !Task.isCancelled, generation == refreshGeneration, revision == libraryRevision else { return }
-        urlsByHash = built.urlsByHash
-        localItems = built.items
-        sendManifestIfConnected()
+            guard let self, !Task.isCancelled,
+                  generation == refreshGeneration, revision == libraryRevision else { return }
+            urlsByHash = built.urlsByHash
+            localItems = built.items
+            sendManifestIfConnected()
+        }
+        refreshTask = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        if generation == refreshGeneration { refreshTask = nil }
     }
 
     @MainActor
@@ -271,29 +303,11 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
     }
 
     private func beginAdvertising() {
-        guard lock.withLock({ invitationHandlers.isEmpty }) else { return }
-        advertisingRetryWorkItem?.cancel()
-        if session.connectedPeers.isEmpty {
-            connectionState = .searching
-        }
-        advertiser.stopAdvertisingPeer()
+        guard isStarted, !isAdvertising, session.connectedPeers.isEmpty,
+              lock.withLock({ invitationHandlers.isEmpty }) else { return }
+        // Keep the advertised endpoint stable while the Mac uses its discovery result.
+        isAdvertising = true
         advertiser.startAdvertisingPeer()
-        scheduleAdvertisingRetry()
-    }
-
-    private func scheduleAdvertisingRetry() {
-        advertisingRetryWorkItem?.cancel()
-        let workItem = DispatchWorkItem { [weak self] in
-            guard let self,
-                  isStarted,
-                  session.connectedPeers.isEmpty,
-                  lock.withLock({ self.invitationHandlers.isEmpty }) else { return }
-            advertiser.stopAdvertisingPeer()
-            advertiser.startAdvertisingPeer()
-            scheduleAdvertisingRetry()
-        }
-        advertisingRetryWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: workItem)
     }
 
     private func sendManifestIfConnected() {
@@ -371,7 +385,10 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
             DispatchQueue.main.async {
                 guard let self, let index = self.transfers.firstIndex(where: { $0.id == transferID }),
                       self.transfers[index].phase == .transferring, fraction.isFinite else { return }
-                self.transfers[index].fractionCompleted = min(1, max(0, fraction))
+                let clamped = min(1, max(0, fraction))
+                let previous = self.transfers[index].fractionCompleted
+                guard (clamped * 100).rounded() > (previous * 100).rounded() else { return }
+                self.transfers[index].fractionCompleted = clamped
             }
         }
         lock.withLock { transferObservations[transferID] = observation }
@@ -392,6 +409,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         case .requestItem(let id):
             DispatchQueue.main.async { [weak self] in self?.sendLocalItem(id, direction: .phoneToMac) }
         case .resource(let announcement):
+            PlaybackDebugLogger.event("sync.transfer.announced id=\(announcement.transferID)")
             lock.withLock { pendingResources[announcement.transferID] = announcement }
             updateTransfer(DeviceTransferState(
                 id: announcement.transferID,
@@ -493,6 +511,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
             let receipt = DeviceResourceReceipt(transferID: announcement.transferID,
                                                 sha256: announcement.item.sha256,
                                                 error: error?.localizedDescription)
+            PlaybackDebugLogger.event("sync.transfer.import_finished success=\(error == nil)")
             self.resourceReceipts.removeAll { $0.transferID == receipt.transferID }
             self.resourceReceipts.append(receipt)
             self.resourceReceipts = Array(self.resourceReceipts.suffix(64))
@@ -543,8 +562,9 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         var urlsByHash: [String: URL] = [:]
 
         for track in tracks {
+            guard !Task.isCancelled else { break }
             do {
-                let digest = try DeviceSyncFileIntegrity.sha256(of: track.url)
+                let digest = try DeviceSyncFileIntegrity.sha256(of: track.url) { try Task.checkCancellation() }
                 guard urlsByHash[digest] == nil else { continue }
                 let values = try track.url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
                 let item = DeviceSyncItem(
@@ -599,13 +619,17 @@ extension DesktopSyncController: MCNearbyServiceAdvertiserDelegate {
         withContext context: Data?,
         invitationHandler: @escaping (Bool, MCSession?) -> Void
     ) {
-        guard advertiser === self.advertiser else { invitationHandler(false, nil); return }
         let requestID = UUID()
         let receivedCode = context
             .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["pairingCode"]
             ?? pairingCode
         DispatchQueue.main.async { [weak self] in
-            guard let self else { invitationHandler(false, nil); return }
+            guard let self, advertiser === self.advertiser else {
+                PlaybackDebugLogger.event("sync.pairing.stale_advertiser")
+                invitationHandler(false, nil)
+                return
+            }
+            PlaybackDebugLogger.event("sync.pairing.invitation_delivered request=\(requestID)")
             self.registerPairingInvitation(
                 DesktopPairingRequest(id: requestID, deviceName: peerID.displayName, pairingCode: receivedCode),
                 handler: invitationHandler
@@ -614,8 +638,11 @@ extension DesktopSyncController: MCNearbyServiceAdvertiserDelegate {
     }
 
     func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {
-        guard advertiser === self.advertiser else { return }
-        publishFailure(error.localizedDescription)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, advertiser === self.advertiser, isStarted else { return }
+            isAdvertising = false
+            connectionState = .failed(error.localizedDescription)
+        }
     }
 }
 
@@ -641,15 +668,15 @@ extension DesktopSyncController: MCSessionDelegate {
                 }
                 connectionState = isStarted ? .searching : .disconnected
                 remoteItems = []
-                if isStarted { scheduleAdvertisingRetry() }
+                if isStarted { beginAdvertising() }
             case .connecting:
                 connectionState = .connecting(name)
             case .connected:
+                pairingTimeoutWorkItem?.cancel()
+                pairingTimeoutWorkItem = nil
                 discoveryFeedbackWorkItem?.cancel()
                 discoveryFeedbackWorkItem = nil
                 discoveryRetryFeedback = nil
-                advertisingRetryWorkItem?.cancel()
-                advertisingRetryWorkItem = nil
                 connectionState = .connected(name)
                 sendManifestIfConnected()
             @unknown default:
@@ -676,6 +703,7 @@ extension DesktopSyncController: MCSessionDelegate {
               let announcement = lock.withLock({ pendingResources[id] }) else { return }
         let available = try? FileManager.default.temporaryDirectory
             .resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+        PlaybackDebugLogger.event("sync.transfer.resource_started id=\(id)")
         let size = announcement.item.fileSize
         guard Self.canReceiveResource(fileSize: size, received: progress.completedUnitCount,
                                       available: available.map(Int64.init)) else {

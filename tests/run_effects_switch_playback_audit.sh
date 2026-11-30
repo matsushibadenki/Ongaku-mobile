@@ -34,7 +34,7 @@ a=s.index('    func currentCloudServiceAuthorizationStatus()');b=s.index('    fu
 s=s[:a]+'    func currentCloudServiceAuthorizationStatus() -> MusicAuthorization.Status { .denied }\n\n'+s[b:];p.write_text(s)
 p=root/'audio/AudioPlayerViewModel.swift';s=p.read_text().replace('        configureLibraryChangeObservers()','        startLocalLibraryMonitoring()',1)
 # Device/account-facing metadata is outside this generated-file render test.
-for name in ['configureRemoteCommands','updateNowPlayingInfo','forcedWriteNowPlayingPaused','reinforceNowPlayingTransportState']:
+for name in ['configureRemoteCommands','updateNowPlayingInfo','reinforceNowPlayingTransportState']:
  token='func '+name+'(';a=s.index(token);b=s.index('{',a)+1;end=b;depth=1
  while depth:depth+=(s[end]=='{')-(s[end]=='}');end+=1
  s=s[:b]+'\n        // Isolated audit: no Music account / lock-screen registration.\n    }'+s[end:]

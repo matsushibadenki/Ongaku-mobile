@@ -10,6 +10,7 @@ import Foundation
         doExpiryAndStaleActions()
         doOverlappingInvitations()
         doStoppedAdvertiser()
+        doAcceptedTimeout()
         precondition(DeviceSyncService.pairingDecisionTimeout < DeviceSyncService.invitationTimeout)
         precondition(DeviceSyncService.invitationTimeout < DeviceSyncService.connectionAttemptTimeout)
         print("PASS: iPhone decision, framework invitation and Mac UI deadlines have the same ordered policy")
@@ -69,6 +70,18 @@ import Foundation
         model.acceptPairing(first)
         precondition(a == [true])
         print("PASS: a dismissed but unresolved invitation keeps its ownership against a duplicate invite")
+    }
+    static func doAcceptedTimeout() {
+        let model = ShippingPairing(), first = request(), next = request()
+        model.registerPairingInvitation(first) { accepted, _ in precondition(accepted) }
+        model.acceptPairing(first)
+        model.registerPairingInvitation(next) { accepted, _ in precondition(!accepted) }
+        model.expireAcceptedPairing()
+        precondition(model.advertisements == 1)
+        precondition(model.connectionState == .failed("sync.error.handshake_timeout"))
+        model.registerPairingInvitation(next) { _, _ in }
+        precondition(model.pairingRequest?.id == next.id)
+        print("PASS: accepted handshake can expire and a fresh invite can be presented")
     }
     static func doStoppedAdvertiser() {
         let model = ShippingPairing(), req = request()

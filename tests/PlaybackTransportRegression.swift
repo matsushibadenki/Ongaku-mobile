@@ -3,6 +3,26 @@ import Foundation
 @main
 struct PlaybackTransportRegression {
     static func main() {
+        var end = SystemTrackEndObservation()
+        for observedID in [UInt64(42), nil] {
+            end.observePlayback(songID: 42, position: 119.8, duration: 120)
+            precondition(!end.consume(selectedID: 43, observedID: observedID, position: 0, stopped: true))
+            precondition(!end.consume(selectedID: 42, observedID: 43, position: 0, stopped: true))
+            precondition(end.consume(selectedID: 42, observedID: observedID, position: 0, stopped: true))
+            precondition(!end.consume(selectedID: 42, observedID: nil, position: 0, stopped: true))
+        }
+        end.observePlayback(songID: 42, position: 119.8, duration: 120)
+        precondition(!end.consume(selectedID: 42, observedID: 42, position: 119.8, stopped: false))
+        end.observePlayback(songID: 42, position: 15, duration: 120)
+        precondition(!end.consume(selectedID: 42, observedID: nil, position: 0, stopped: true))
+        end.observePlayback(songID: 42, position: 699.8, duration: 700)
+        end.reset() // explicit pause, seek, or new queue
+        precondition(!end.consume(selectedID: 42, observedID: nil, position: 0, stopped: true))
+        for id in [UInt64(42), 43, 43] {
+            end.observePlayback(songID: id, position: 0.19, duration: 0.2)
+            precondition(end.consume(selectedID: id, observedID: id, position: 0.2, stopped: false))
+        }
+        print("PASS: Music EOF survives clock and item reset once; pauses, seeks, queue changes and short repeats stay distinct")
         for foreground in [false, true] {
             for expired in [false, true] {
                 for activationFailed in [false, true] {

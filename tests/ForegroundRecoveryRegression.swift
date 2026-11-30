@@ -10,6 +10,7 @@ import Foundation
             if !value { throw NSError(domain: message, code: 1) }
         }
         let stopped = ForegroundHost()
+        stopped.hiResPlaybackEngine.expectsPlaybackProgress = false
         stopped.hiResPlaybackEngine.isPlaying = false
         stopped.hiResPlaybackEngine.isEngineRunning = false
         stopped.handleAppDidBecomeActive()
@@ -60,6 +61,7 @@ import Foundation
         }
         let paused = ForegroundHost()
         paused.isPlaying = false; paused.hiResPlaybackEngine.isPlaying = false
+        paused.hiResPlaybackEngine.expectsPlaybackProgress = false
         paused.handleAppDidBecomeActive()
         try require(paused.resumeRequests == 0, "user pause auto-resumed")
         let forced = ForegroundHost()

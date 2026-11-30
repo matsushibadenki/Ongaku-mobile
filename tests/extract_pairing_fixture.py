@@ -22,7 +22,7 @@ mac=(root.parent/'Ongaku-desktop/Sources/OngakuDesktop/PhoneSyncController.swift
 assert 'withContext: context, timeout: DeviceSyncService.invitationTimeout' in mac
 assert '.now() + DeviceSyncService.connectionAttemptTimeout' in mac
 parts=['import Foundation',block(source,'nonisolated struct DesktopPairingRequest:'),block(mobile,'nonisolated enum DeviceSyncService {'),'''
-final class MCSession { var connectedPeers: [String] = [] }
+final class MCSession { var connectedPeers: [String] = []; func disconnect() {} }
 enum DeviceSyncConnectionState: Equatable { case searching, connecting(String), failed(String) }
 enum PlaybackDebugLogger { static func event(_ text: String) {} }
 enum L10n { static func tr(_ key: String) -> String { key } }
@@ -38,7 +38,7 @@ final class ShippingPairing {
     var advertisements = 0
     func beginAdvertising() { advertisements += 1; connectionState = .searching }
 ''']
-for anchor in ['    func dismissPairingPresentation(', '    func acceptPairing(', '    func declinePairing(',
+for anchor in ['    func dismissPairingPresentation(', '    func acceptPairing(', '    private func expireAcceptedPairing(', '    func declinePairing(',
                '    private func expirePairingRequest(', '    private func registerPairingInvitation(', '    func resumeDiscovery(']:
     parts.append(block(source,anchor).replace('private func','func',1))
 parts.append('}')

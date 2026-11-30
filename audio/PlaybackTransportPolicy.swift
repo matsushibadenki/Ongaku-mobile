@@ -134,6 +134,42 @@ nonisolated struct SystemAssetRecoveryGate {
     mutating func reset() { attempt = nil }
 }
 
+/// Music can clear its item or rewind its clock before delivering the stop notification.
+nonisolated struct SystemTrackEndObservation {
+    private var songID: UInt64?
+    private var position: TimeInterval = 0
+    private var duration: TimeInterval = 0
+
+    mutating func observePlayback(songID: UInt64, position: TimeInterval, duration: TimeInterval) {
+        guard position.isFinite, position >= 0, duration.isFinite, duration > 0 else {
+            reset()
+            return
+        }
+        self.songID = songID
+        self.position = position
+        self.duration = duration
+    }
+
+    mutating func reset() { self = Self() }
+
+    mutating func consume(selectedID: UInt64, observedID: UInt64?, position: TimeInterval, stopped: Bool) -> Bool {
+        guard selectedID == songID, observedID == nil || observedID == selectedID else { return false }
+        let ended: Bool
+        if observedID != nil, position.isFinite, position > 0 {
+            // A remote pause close to the end is still a pause.
+            let tolerance = stopped ? min(0.5, duration * 0.1) : 0
+            ended = position >= duration - tolerance
+        } else {
+            // Use the last *playing* sample only when Music discarded its clock.
+            ended = (stopped || observedID == nil) && self.position > 0
+                && self.position >= duration - min(0.5, duration * 0.1)
+        }
+        guard ended else { return false }
+        reset()
+        return true
+    }
+}
+
 /// Detect a frozen source clock even while the output graph renders silence.
 /// No RMS/silence or wall-clock estimate is used to declare a track complete.
 nonisolated struct PlaybackProgressWatchdog {

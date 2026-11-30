@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 source = Path('audio/AudioPlayerViewModel.swift').read_text()
-def block(anchor):
+def block(anchor, source=source):
     assert source.count(anchor) == 1, anchor
     start = source.index(anchor)
     end = source.index('{', start) + 1
@@ -17,11 +17,12 @@ enum PlaybackSource { case local, system }
 enum RepeatMode { case off, singleTrack, album }
 enum PlayerState { case playing, stopped }
 enum L10n { static func tr(_ key: String, _ detail: String) -> String { detail } }
-struct Health: Equatable { var isStalled = false }
+struct Health: Equatable { var isStalled = false; var dropoutCount = 0 }
 enum PlaybackDebugLogger { static func event(_ text: String) {} }
 final class PlaybackAudioSession { static let shared = PlaybackAudioSession(); func deactivate() {} }
 final class ProgressEngine {
     var hasTrack = true, isPlaying = true, isEngineRunning = true, hasReachedPlaybackEnd = false
+    var expectsPlaybackProgress = true
     var duration = 10.0, position = 0.0
     var playbackScheduleID: UInt64 = 1
     var health = Health()
@@ -37,7 +38,7 @@ final class ProgressQueueHost {
     var playbackSource = PlaybackSource.local
     var isInterrupted = false, isPlaying = true, isInForcedPausedWindow = false
     var isPlaybackStarting = false, isSystemPlayerStarting = false, isSystemPlayerConfigured = false
-    var hasInitializedHiResPlaybackEngine = true, isSystemPlaybackAtTrackEnd = false
+    var hasInitializedHiResPlaybackEngine = true, qualityRecoveryNotBefore = 0.0
     var interruptionResumeTask: Int?, unexpectedPlaybackRecoveryTask: Int?
     var memorySafetyTickCount = 0
     let hiResPlaybackEngine = ProgressEngine(), systemPlayer = SystemPlayer()
@@ -57,9 +58,11 @@ final class ProgressQueueHost {
     var timerRunning = true
     func CFAbsoluteTimeGetCurrent() -> Double { now }
     func applyProactiveMemorySafetyIfNeeded() {}
+    func resumeDeferredOptionalQualityWork() {}
+    func cancelOptionalQualityWork(reason: String) {}
     func refreshPlaybackState() { isPlaying = hiResPlaybackEngine.isPlaying }
     func runPlaybackWatchdog() {}
-    func handleSystemPlaybackEnded() {}
+    func consumeSystemTrackEndIfNeeded() -> Bool { false }
     func scheduleUnexpectedLocalPlaybackRecovery(reason: String) {
         guard unexpectedPlaybackRecoveryTask == nil else { return }
         recoveryReasons.append(reason); unexpectedPlaybackRecoveryTask = 1
@@ -97,4 +100,23 @@ method = block('private func startTimer()')
 if '--default-mode-timer' in sys.argv:
     method = method.replace('RunLoop.main.add(updateTimer, forMode: .common)', 'RunLoop.main.add(updateTimer, forMode: .default)')
 fixture += method + '\n}\n'
+fixture += '''
+struct MPMediaItem { let persistentID: UInt64 }
+enum FixtureSource { case systemMusic, imported }
+struct FixtureSong { let id: UInt64; let source: FixtureSource }
+struct MPMediaQuery {
+    static func songs() -> MPMediaQuery { Self() }
+    var items: [MPMediaItem]? { [2, 1, 4].map { MPMediaItem(persistentID: $0) } }
+}
+struct FixtureLibrary {
+'''
+fixture += block('func contiguousMediaItems(', Path('audio/SystemMediaLibrary.swift').read_text())
+fixture += '''
+}
+struct MusicQueueHost {
+    var systemQueue: [FixtureSong]
+    var systemQueueIndex: Int?
+    let systemMediaLibrary = FixtureLibrary()
+'''
+fixture += block('private func systemPlaybackItems(') + '\n}\n'
 Path(sys.argv[1]).write_text(fixture)

@@ -492,3 +492,5 @@
 "effects.expand" = "パラメーターを展開";
 "effects.expanded" = "展開中";
 "effects.collapsed" = "折りたたみ中";
+
+"sync.error.handshake_timeout" = "接続を許可しましたが、Macとの接続が完了しませんでした。Macからもう一度接続してください。";

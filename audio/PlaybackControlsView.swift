@@ -38,7 +38,7 @@ struct PlaybackControlsView: View {
             
             // 再生 / 停止
             PrimaryControlFlatButton(
-                isPlaying: player.isPlaying && !player.isLoading,
+                isPlaying: player.isPlaying,
                 isProcessing: false,
                 accentColor: player.accentColor,
                 size: Theme.primaryControlButtonSize,

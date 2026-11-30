@@ -130,7 +130,7 @@ struct SystemMediaLibrary {
         return query.items?.first
     }
 
-    func mediaItems(for songIDs: [UInt64]) -> [MPMediaItem] {
+    func contiguousMediaItems(for songIDs: [UInt64]) -> [MPMediaItem] {
         guard !songIDs.isEmpty else { return [] }
         // One library query, not one synchronous daemon round-trip per song.
         let requested = Set(songIDs)
@@ -139,7 +139,12 @@ struct SystemMediaLibrary {
         for item in items where requested.contains(UInt64(item.persistentID)) {
             byID[UInt64(item.persistentID)] = item
         }
-        return songIDs.compactMap { byID[$0] }
+        var ordered: [MPMediaItem] = []
+        for id in songIDs {
+            guard let item = byID[id] else { break }
+            ordered.append(item)
+        }
+        return ordered
     }
 
     func artwork(for album: SystemAlbum, size: CGSize) -> UIImage? {

@@ -100,7 +100,13 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     @Published private(set) var audioRenderHealth = AudioRenderHealthSnapshot.healthy
     @Published private(set) var preparedAudioCacheStatistics = PreparedAudioCacheStatistics.empty
     @Published private(set) var isClearingPreparedAudioCache = false
-    @Published private(set) var repeatMode: RepeatMode = .album
+    @Published private(set) var repeatMode: RepeatMode = .album {
+        didSet {
+            if playbackSource == .system, isSystemPlayerConfigured {
+                systemPlayer.repeatMode = repeatMode == .singleTrack ? .one : .none
+            }
+        }
+    }
     @Published private(set) var shuffleMode: ShuffleMode = .off
     @Published private(set) var canGoToPreviousTrack = false
     @Published private(set) var canGoToNextTrack = false
@@ -187,7 +193,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     private var isApplyingRealtimeEffects: Bool = false
     private var lastAutoPeakAdjustTime: TimeInterval = 0
     private var lastManualParameterReductionTime: TimeInterval = 0
-    private var lastTrackEndHandledAt: TimeInterval = 0
+    private var systemTrackEnd = SystemTrackEndObservation()
     private var lastLocalTrackEndGeneration: UInt64?
     private var localProgressWatchdog = PlaybackProgressWatchdog()
     private var lastObservedSystemPlaybackSongID: UInt64?
@@ -1078,6 +1084,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             // Music may have resumed from the lock screen while this app was
             // suspended. Observe its current state, not our old pause window.
             clearForcedPausedWindow()
+            consumeSystemTrackEndIfNeeded()
         }
         // アプリが前面に戻った際は、システム（ウィジェット）との乖離を防ぐため強制的に同期します。
         refreshPlaybackState()
@@ -1104,6 +1111,10 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     private func reconcileLocalPlaybackAfterForeground() {
         guard playbackSource == .local, hasInitializedHiResPlaybackEngine,
               hiResPlaybackEngine.hasTrack, !isInForcedPausedWindow else { return }
+        if !isInterrupted, hiResPlaybackEngine.hasReachedPlaybackEnd {
+            handleLocalPlaybackEnded()
+            return
+        }
         audioRenderHealth = hiResPlaybackEngine.pollRenderHealth()
         let otherAudioPlaying = AVAudioSession.sharedInstance().isOtherAudioPlaying
         if isInterrupted {
@@ -1117,7 +1128,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             isInterrupted = false
             interruptionAllowsImmediateResume = false
             PlaybackDebugLogger.event("audio.foreground.reconcile missing_end=true")
-        } else if isPlaying, !isPlaybackStarting,
+        } else if isPlaying || hiResPlaybackEngine.expectsPlaybackProgress, !isPlaybackStarting,
                   interruptionResumeTask == nil, unexpectedPlaybackRecoveryTask == nil,
                   !hiResPlaybackEngine.isPlaying || audioRenderHealth.isStalled {
             interruptionGeneration &+= 1
@@ -2301,6 +2312,9 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
         // Invalidate the old DRM starter/monitor BEFORE the first suspension or
         // metadata lookup. Its late notifications must not own the new request.
+        // Keep the transition runnable after the old song releases its audio session,
+        // including a slow Music export while the screen is locked.
+        let transitionLease = PlaybackRecoveryBackgroundLease()
         stopCurrentPlaybackForTransition(pauseSystemPlayback: true)
 
         errorMessage = nil
@@ -2337,6 +2351,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         localPlaybackFormatDescription = L10n.tr("playback.preparing")
 
         Task {
+            defer { transitionLease.end() }
             // UIが現在の「isProcessing = true」を描画する猶予を作る
             try? await Task.sleep(nanoseconds: 30_000_000)
             guard prepareToken == playbackPreparationToken,
@@ -2374,6 +2389,11 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                         isPlaybackStarting = false
                     }
                 } else {
+                    await localPlaybackLoadTask?.value
+                    guard activePreparationToken == playbackPreparationToken,
+                          preparePauseToken == userPauseIntentToken,
+                          selectedSystemSongID == song.id, hiResPlaybackEngine.hasTrack,
+                          !isInterrupted, !isInForcedPausedWindow else { return }
                     let didStart = await waitUntilLocalPlaybackStarts()
                     guard activePreparationToken == playbackPreparationToken,
                           preparePauseToken == userPauseIntentToken,
@@ -2415,15 +2435,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
             playbackSource = .system
             ensureSystemPlayerConfigured()
-            systemPlayer.repeatMode = .none
-            systemPlayer.shuffleMode = .off
-
-            // Preserve Music's background queue, but fetch the remainder in one
-            // batch. Stop at an imported file so native playback cannot skip it.
-            let followingIDs = songs.dropFirst(index + 1)
-                .prefix { $0.source == .systemMusic }.map(\.id)
-            let followingItems = systemMediaLibrary.mediaItems(for: followingIDs)
-            startProtectedSystemPlayback(with: [selectedItem] + followingItems)
+            startProtectedSystemPlayback(with: systemPlaybackItems(startingWith: selectedItem))
             // ここでは defer で isProcessing を false にせず、startProtectedSystemPlayback の非同期処理に委ねる
         }
     }
@@ -2547,6 +2559,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         case .system:
             guard isSystemPlayerConfigured else { return }
             guard let item = systemPlayer.nowPlayingItem, item.playbackDuration > 0 else { return }
+            systemTrackEnd.reset()
             systemPlayer.currentPlaybackTime = newProgress * item.playbackDuration
             syncSystemPlaybackState()
             updateNowPlayingInfo(force: true)
@@ -2568,6 +2581,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             guard isSystemPlayerConfigured else { return }
             guard let item = systemPlayer.nowPlayingItem else { return }
             let next = min(max(0, systemPlayer.currentPlaybackTime + seconds), item.playbackDuration)
+            systemTrackEnd.reset()
             systemPlayer.currentPlaybackTime = next
             syncSystemPlaybackState()
             updateNowPlayingInfo(force: true)
@@ -2765,7 +2779,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                 updateNowPlayingInfo()
                 return
             }
-            let currentTime = hiResPlaybackEngine.currentTime()
+            let currentTime = hiResPlaybackEngine.presentationTime
             progress = hiResPlaybackEngine.duration > 0 ? currentTime / hiResPlaybackEngine.duration : 0
             currentTimeText = formatTime(currentTime)
             durationText = formatTime(hiResPlaybackEngine.duration)
@@ -2812,7 +2826,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                 interrupted: isInterrupted, explicitlyPaused: isInForcedPausedWindow
             ) ? .playing : .paused
         case .system:
-            guard isSystemPlayerConfigured else { return .paused }
+            guard acceptsCurrentSystemObservation, resolvedSystemSongID != nil else { return .paused }
             let state: MPNowPlayingPlaybackState = systemPlayer.playbackState == .playing ? .playing : .paused
             return state
         }
@@ -2911,12 +2925,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             }
         }
 
-        // 強制停止期間中（isInForcedPausedWindow）は、ウィジェットが勝手に
-        // 再生状態に戻らないよう、定期的に「停止中」のメタデータを上書き送信します。
-        if isInForcedPausedWindow {
-            forcedWriteNowPlayingPaused()
-        }
-
         if didCorrect {
             // 不整合を修正した場合は即座に通知を補強します。
             reinforceNowPlayingTransportState()
@@ -2969,6 +2977,9 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         )
         let duration = item.playbackDuration
         let current = systemPlayer.currentPlaybackTime
+        if systemPlayer.playbackState == .playing, !isInForcedPausedWindow {
+            systemTrackEnd.observePlayback(songID: observedSongID, position: current, duration: duration)
+        }
         progress = duration > 0 ? current / duration : 0
         lastObservedSystemPlaybackProgress = max(lastObservedSystemPlaybackProgress, progress)
         currentTimeText = formatTime(current)
@@ -3019,14 +3030,19 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         return UInt64(item.persistentID)
     }
 
-    private var isSystemPlaybackAtTrackEnd: Bool {
-        guard let item = systemPlayer.nowPlayingItem else {
-            return lastObservedSystemPlaybackSongID == selectedSystemSongID
-                && lastObservedSystemPlaybackProgress >= 0.99
-        }
-        let duration = item.playbackDuration
-        guard duration.isFinite, duration > 0 else { return false }
-        return (duration - systemPlayer.currentPlaybackTime) <= 0.5
+    @discardableResult
+    private func consumeSystemTrackEndIfNeeded() -> Bool {
+        guard playbackSource == .system, isSystemPlayerConfigured,
+              !isInterrupted, !isInForcedPausedWindow, interruptionResumeTask == nil,
+              !isPlaybackStarting, !isSystemPlayerStarting,
+              let selectedSystemSongID else { return false }
+        let state = systemPlayer.playbackState
+        guard state == .stopped || state == .paused else { return false }
+        guard systemTrackEnd.consume(selectedID: selectedSystemSongID, observedID: resolvedSystemSongID,
+            position: systemPlayer.currentPlaybackTime, stopped: state == .stopped) else { return false }
+        PlaybackDebugLogger.event("audio.system.ended songID=\(selectedSystemSongID) queueIndex=\(systemQueueIndex.map(String.init) ?? "none")")
+        handleSystemPlaybackEnded()
+        return true
     }
 
     private var hasNextTrackInQueue: Bool {
@@ -3317,18 +3333,16 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
             // Output render callbacks can continue with silence after the
             // source timeline freezes. Observe source progress separately.
+            let expectsProgress = hiResPlaybackEngine.expectsPlaybackProgress && !isPlaybackStarting
+                && !isInForcedPausedWindow && interruptionResumeTask == nil
+                && unexpectedPlaybackRecoveryTask == nil
             let sourceStalled = localProgressWatchdog.observe(
                 generation: hiResPlaybackEngine.playbackScheduleID,
                 position: current,
-                expectedToProgress: isPlaying && isEnginePlaying && !isPlaybackStarting
-                    && !isInForcedPausedWindow && interruptionResumeTask == nil
-                    && unexpectedPlaybackRecoveryTask == nil,
+                expectedToProgress: expectsProgress && isEnginePlaying,
                 now: ProcessInfo.processInfo.systemUptime
             )
-            if isPlaying && (!isEnginePlaying || renderHealth.isStalled || sourceStalled) {
-                if isInForcedPausedWindow {
-                    return
-                }
+            if expectsProgress && (!isEnginePlaying || renderHealth.isStalled || sourceStalled) {
                 if reachedEnd {
                     handleLocalPlaybackEnded()
                 } else {
@@ -3340,21 +3354,12 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                 return
             }
 
-            if isPlaying && reachedEnd {
-                if isInForcedPausedWindow {
-                    return
-                }
+            if expectsProgress && reachedEnd {
                 handleLocalPlaybackEnded()
                 return
             }
         case .system:
-            if isSystemPlayerConfigured,
-               !isPlaybackStarting, !isSystemPlayerStarting,
-               systemPlayer.playbackState == .stopped,
-               isSystemPlaybackAtTrackEnd {
-                handleSystemPlaybackEnded()
-                return
-            }
+            if consumeSystemTrackEndIfNeeded() { return }
         }
         refreshPlaybackState()
         runPlaybackWatchdog()
@@ -3369,6 +3374,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
     private func handleSystemNowPlayingChanged() {
         guard acceptsCurrentSystemObservation else { return }
+        if consumeSystemTrackEndIfNeeded() { return }
         syncSystemPlaybackState()
         updateNowPlayingInfo(force: true)
     }
@@ -3378,6 +3384,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
         let state = systemPlayer.playbackState
         PlaybackDebugLogger.event("audio.system.state state=\(state.rawValue) time=\(systemPlayer.currentPlaybackTime) starting=\(isPlaybackStarting)")
+        if consumeSystemTrackEndIfNeeded() { return }
 
         if state == .playing && !isInterrupted && !isInForcedPausedWindow {
             startTimer()
@@ -3389,12 +3396,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         syncSystemPlaybackState()
         runPlaybackWatchdog()
         updateNowPlayingInfo(force: true)
-
-        guard !isInterrupted, interruptionResumeTask == nil, !isInForcedPausedWindow,
-              !isPlaybackStarting, !isSystemPlayerStarting else { return }
-        guard state != .playing else { return }
-        guard isSystemPlaybackAtTrackEnd else { return }
-        handleSystemPlaybackEnded()
     }
 
     private func updateQueueCapabilities() {
@@ -3824,7 +3825,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
               playbackSource == .local,
               hasInitializedHiResPlaybackEngine,
               hiResPlaybackEngine.hasTrack,
-              isPlaying,
+              hiResPlaybackEngine.expectsPlaybackProgress,
               !isInterrupted,
               !isInForcedPausedWindow else {
             return
@@ -4052,7 +4053,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
     private func handleSystemPlaybackEnded() {
         guard !isInterrupted, !isInForcedPausedWindow, interruptionResumeTask == nil else { return }
-        guard !shouldIgnoreDuplicateTrackEndEvent() else { return }
 
         recordCurrentSystemSongAsCompleted()
 
@@ -4508,7 +4508,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             isPlaying = false
             stopTimer()
             beginForcedPausedWindow(for: .local)
-            forcedWriteNowPlayingPaused()
             reinforceNowPlayingTransportState()
             persistLibraryState()
             return .success
@@ -4524,7 +4523,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             beginForcedPausedWindow(for: .system, duration: 1.0)
             
             syncSystemPlaybackState()
-            forcedWriteNowPlayingPaused()
             reinforceNowPlayingTransportState()
             persistLibraryState()
             return .success
@@ -4533,6 +4531,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
     private func recordUserPauseIntent() {
         userPauseIntentToken &+= 1
+        systemTrackEnd.reset()
         cancelSystemAssetRecovery()
         preloadTrackTask?.cancel()
         isSystemPlayerStarting = false
@@ -4549,55 +4548,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         isProcessing = false
         sessionActivationRetryTask?.cancel()
         sessionActivationRetryTask = nil
-    }
-
-    /// 【必須】ウィジェット状態の強制上書き
-    /// stop() や pause() の直後に呼ぶ。既存の辞書を書き換えるのではなく、
-    /// 「再生レート 0.0」が刻まれた純粋な辞書を新しく生成してセットすることで、
-    /// システム側の古いキャッシュや予測ロジックによる「再生中」への回帰を回避します。
-    private func forcedWriteNowPlayingPaused(item: MPMediaItem? = nil, elapsed: TimeInterval = 0) {
-        guard playbackSource == .local else { return }
-        let title: String
-        let subtitle: String
-        let duration: TimeInterval
-        let artwork: UIImage?
-        let elapsedTime: TimeInterval
-
-        if let item {
-            title = item.title ?? trackTitle
-            subtitle = queueAwareSubtitle(
-                artist: item.artist ?? L10n.unknownArtist(),
-                album: item.albumTitle ?? L10n.unknownAlbum(),
-                queueTitle: systemQueueTitle
-            )
-            let raw = item.playbackDuration
-            duration = (raw.isFinite && raw > 0) ? raw : 0
-            artwork = item.artwork?.image(at: CGSize(width: 600, height: 600)) ?? nowPlayingArtwork
-            elapsedTime = duration > 0 ? min(max(0, elapsed), duration) : max(0, elapsed)
-        } else {
-            // fallback: snapshotから取得
-            let snapshot = makeNowPlayingSnapshot()
-            guard snapshot.hasTrack else { return }
-            title = snapshot.title
-            subtitle = snapshot.subtitle
-            duration = snapshot.duration
-            artwork = snapshot.artwork
-            elapsedTime = snapshot.elapsed
-        }
-
-        var info: [String: Any] = [
-            MPMediaItemPropertyTitle: title,
-            MPMediaItemPropertyArtist: subtitle,
-            MPMediaItemPropertyPlaybackDuration: duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsedTime,
-            MPNowPlayingInfoPropertyPlaybackRate: 0.0,
-        ]
-        if let artwork {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
-        }
-        
-        let center = MPNowPlayingInfoCenter.default()
-        center.nowPlayingInfo = info
     }
 
     private struct NowPlayingSnapshot {
@@ -4625,7 +4575,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                 )
             }
             let duration = max(0, hiResPlaybackEngine.duration)
-            let elapsed = min(max(0, hiResPlaybackEngine.currentTime()), duration)
+            let elapsed = min(max(0, hiResPlaybackEngine.presentationTime), duration)
             let trackKey = "local-\(selectedSystemSongID ?? 0)-\(trackTitle)-\(trackSubtitle)-\(Int(duration.rounded()))"
             return NowPlayingSnapshot(
                 hasTrack: true,
@@ -4747,6 +4697,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     }
 
     private func stopCurrentPlaybackForTransition(pauseSystemPlayback: Bool = false) {
+        systemTrackEnd.reset()
         systemAssetRecoveryFailure = nil
         cancelSystemAssetRecovery()
         isSystemPlayerStarting = false
@@ -4862,6 +4813,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                 self.lastNowPlayingElapsed = 0
             }
             self.logProtectedPlaybackDiagnostics("prepare_begin", queueItems: [item])
+            self.systemPlayer.repeatMode = self.repeatMode == .singleTrack ? .one : .none
+            self.systemPlayer.shuffleMode = .off
             self.systemPlayer.setQueue(with: MPMediaItemCollection(items: items))
             self.systemPlayer.prepareToPlay { [weak self] error in
                 let message = error?.localizedDescription
@@ -5152,6 +5105,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             if mediaItem == nil {
                 self.playbackSource = .local
                 self.isPlaying = false
+                self.isPlaybackStarting = false
+                self.isProcessing = false
                 self.stopTimer()
                 self.localPlaybackFormatDescription = L10n.playbackFormatUnavailable()
                 self.refreshPlaybackState()
@@ -5174,8 +5129,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     ) {
         playbackSource = .system
         ensureSystemPlayerConfigured()
-        systemPlayer.repeatMode = .none
-        systemPlayer.shuffleMode = .off
         selectedSystemSongID = song.id
         trackTitle = song.title
         trackSubtitle = queueAwareSubtitle(artist: song.artist, album: song.album, queueTitle: queueTitle)
@@ -5184,7 +5137,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         localPlaybackFormatDescription = mediaItem.hasProtectedAsset
             ? L10n.playbackFormatProtected() : L10n.tr("playback.format.system")
 
-        startProtectedSystemPlayback(with: [mediaItem], autoplay: autoplay)
+        startProtectedSystemPlayback(with: systemPlaybackItems(startingWith: mediaItem), autoplay: autoplay)
         if !autoplay {
             isPlaying = false
             progress = 0
@@ -5193,6 +5146,16 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             updateQueueCapabilities()
             updateNowPlayingInfo(force: true)
         }
+    }
+
+    /// Music can advance its own queue while the app is suspended, including
+    /// when a non-DRM Music asset fell back to system playback after a read error.
+    private func systemPlaybackItems(startingWith item: MPMediaItem) -> [MPMediaItem] {
+        guard let index = systemQueueIndex, systemQueue.indices.contains(index),
+              systemQueue[index].id == UInt64(item.persistentID) else { return [item] }
+        let followingIDs = systemQueue.dropFirst(index + 1)
+            .prefix { $0.source == .systemMusic }.map(\.id)
+        return [item] + systemMediaLibrary.contiguousMediaItems(for: followingIDs)
     }
 
     private func currentPlaybackSnapshot() -> PlaybackSnapshot? {
@@ -5881,15 +5844,6 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         // ユーザーの要望により、アーティスト名とアルバム名のみを表示するように変更。
         // （以前はプレイリスト名などの queueTitle を付与していましたが、重複や冗長さを避けるためシンプルにします）
         return L10n.joinedMetadata([artist, album])
-    }
-
-    private func shouldIgnoreDuplicateTrackEndEvent() -> Bool {
-        let now = CFAbsoluteTimeGetCurrent()
-        if now - lastTrackEndHandledAt < 0.35 {
-            return true
-        }
-        lastTrackEndHandledAt = now
-        return false
     }
 
     private func albumQueue(for song: SystemSong) -> [SystemSong]? {

@@ -225,12 +225,14 @@ nonisolated enum DeviceSyncMessage: Codable, Sendable {
 }
 
 nonisolated enum DeviceSyncFileIntegrity {
-    static func sha256(of url: URL) throws -> String {
+    static func sha256(of url: URL, checkCancellation: () throws -> Void = {}) throws -> String {
+        try checkCancellation()
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
 
         var hasher = SHA256()
         while true {
+            try checkCancellation()
             guard let data = try handle.read(upToCount: 1_048_576), !data.isEmpty else {
                 break
             }

@@ -492,3 +492,5 @@
 "effects.expand" = "Expand parameters";
 "effects.expanded" = "Expanded";
 "effects.collapsed" = "Collapsed";
+
+"sync.error.handshake_timeout" = "You approved the request, but the connection did not complete. Try connecting again from your Mac.";

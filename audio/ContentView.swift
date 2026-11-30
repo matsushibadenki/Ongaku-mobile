@@ -1703,6 +1703,10 @@ struct SettingsView: View {
                     }
                 }
                 .id(selectedSettingsTab)
+                if selectedSettingsTab == .sync, !isShowingDesktopSync,
+                   let transfer = desktopSync.transfers.first {
+                    DesktopSyncTransferStatus(transfer: transfer)
+                }
             }
             .preferredColorScheme(Theme.appearance.colorScheme)
             .scrollContentBackground(.hidden)

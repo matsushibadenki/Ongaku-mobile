@@ -492,3 +492,5 @@
 "effects.expand" = "展开参数";
 "effects.expanded" = "已展开";
 "effects.collapsed" = "已收起";
+
+"sync.error.handshake_timeout" = "已允许连接，但未能与 Mac 建立连接。请在 Mac 上重试。";

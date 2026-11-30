@@ -31,7 +31,6 @@ final class RecoveredQueueHost {
     var isInForcedPausedWindow = false
     var interruptionResumeTask: Task<Void, Never>?
     var repeatMode = RepeatMode.off
-    var lastTrackEndHandledAt: Double = 0
     var lastLocalTrackEndGeneration: UInt64?
     var unexpectedPlaybackRecoveryTask: Task<Void, Never>?
     var lastUserPlaybackInteractionAt: Double = 0
@@ -65,7 +64,7 @@ final class RecoveredQueueHost {
     func reinforceNowPlayingTransportState() {}
     func persistLibraryState() {}
 '''
-for anchor in ['private func handleLocalPlaybackEnded()', 'private func shouldIgnoreDuplicateTrackEndEvent()',
+for anchor in ['private func handleLocalPlaybackEnded()',
                'private var hasNextTrackInQueue:', 'func playNextTrack()']:
     fixture += '\n' + block(anchor)
 Path(sys.argv[1]).write_text(fixture + '\n}\n')

@@ -26,6 +26,7 @@ final class MockEngine {
     let duration = 10.0
     var currentAudioURL: URL? = URL(string: "file:///fixture.caf")
     var isPlaying = true
+    var expectsPlaybackProgress = true
     var isEngineRunning = true
     var isRunning: Bool { isEngineRunning }
     var stalled = false
@@ -60,6 +61,9 @@ final class ForegroundHost {
     var isApplicationActive = false
     var hasInitializedHiResPlaybackEngine = true
     var isSystemPlayerConfigured = false
+    var acceptsCurrentSystemObservation: Bool { isSystemPlayerConfigured }
+    var resolvedSystemSongID: UInt64? = 1
+    func consumeSystemTrackEndIfNeeded() {}
     var isInForcedPausedWindow = false
     var isInterrupted = false
     var isPlaying = true
