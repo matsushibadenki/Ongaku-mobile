@@ -10,6 +10,8 @@ nonisolated struct LocalTrackMetadata: Sendable {
     let trackNumber: Int?
     let discNumber: Int?
     var albumArtist: String? = nil
+    var libraryID: UInt64? = nil
+    var isInAlbumFolder: Bool? = nil
 }
 
 /// Shared by the scanner and artwork loading. No audio graph or UI work here.

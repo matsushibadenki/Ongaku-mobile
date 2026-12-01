@@ -139,7 +139,7 @@ final class DesktopSyncController: NSObject, ObservableObject, @unchecked Sendab
         PlaybackDebugLogger.event("sync.pairing.accepted request=\(request.id)")
         let timeout = DispatchWorkItem { [weak self] in self?.expireAcceptedPairing() }
         pairingTimeoutWorkItem = timeout
-        DispatchQueue.main.asyncAfter(deadline: .now() + DeviceSyncService.connectionAttemptTimeout, execute: timeout)
+        DispatchQueue.main.asyncAfter(deadline: .now() + DeviceSyncService.acceptedHandshakeTimeout, execute: timeout)
         handler(true, session)
     }
 

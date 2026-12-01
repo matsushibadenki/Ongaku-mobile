@@ -12,6 +12,21 @@ nonisolated struct PlaybackSnapshot: Codable, Hashable, Sendable {
     var queueSongIDs: [UInt64]
     var queueIndex: Int
     var queueTitle: String?
+
+    func resolvedQueue(in library: [SystemSong]) -> (songs: [SystemSong], index: Int)? {
+        let byID = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var songs: [SystemSong] = []
+        var selectedIndex: Int?
+        for (offset, id) in queueSongIDs.enumerated() {
+            guard let song = byID[id] else { continue }
+            if id == selectedSongID, offset == queueIndex || selectedIndex == nil {
+                selectedIndex = songs.count
+            }
+            songs.append(song)
+        }
+        guard let selectedIndex else { return nil }
+        return (songs, selectedIndex)
+    }
 }
 
 nonisolated struct AppLibraryState: Codable, Sendable {
@@ -380,6 +395,7 @@ nonisolated struct SystemSong: Identifiable, Hashable, Codable, Sendable {
     let url: URL? // ローカルファイルの場合にパスを保持
     var normalizedSearchTerms: [String] = []
     var albumArtist: String? = nil
+    var isInAlbumFolder: Bool? = nil
     nonisolated func getNormalizedSearchTerms() -> [String] { normalizedSearchTerms }
 
     var source: LibraryTrackSource {
@@ -419,6 +435,7 @@ nonisolated struct SystemAlbum: Identifiable, Hashable, Codable, Sendable {
     let artist: String
     let songCount: Int
     var localIdentity: String? = nil
+    var compilationMemberKeys: Set<String>? = nil
     var normalizedSearchTerms: [String] = []
     nonisolated func getNormalizedSearchTerms() -> [String] { normalizedSearchTerms }
 }

@@ -155,15 +155,19 @@ actor GoogleOAuthTokenStore: GoogleOAuthAccessTokenProvider {
     }
 
     private func saveRefreshToken(_ token: String) throws {
-        try? disconnect()
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
+        ]
+        let attributes: [String: Any] = [
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
             kSecValueData as String: Data(token.utf8),
         ]
-        let status = SecItemAdd(query as CFDictionary, nil)
+        let updated = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updated == errSecSuccess { return }
+        guard updated == errSecItemNotFound else { throw GoogleOAuthError.keychain(updated) }
+        let status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
         guard status == errSecSuccess else { throw GoogleOAuthError.keychain(status) }
     }
 }
@@ -212,9 +216,14 @@ final class GoogleDriveConnectionController: NSObject, ObservableObject,
             guard let callbackComponents = URLComponents(url: callback, resolvingAgainstBaseURL: false) else {
                 throw GoogleOAuthError.invalidAuthorizationResponse
             }
-            let values = Dictionary(uniqueKeysWithValues: callbackComponents.queryItems?.map { ($0.name, $0.value ?? "") } ?? [])
-            guard values["state"] == state else { throw GoogleOAuthError.stateMismatch }
-            guard let code = values["code"], !code.isEmpty else {
+            let items = callbackComponents.queryItems ?? []
+            let states = items.filter { $0.name == "state" }
+            let codes = items.filter { $0.name == "code" }
+            guard states.count <= 1, codes.count <= 1 else {
+                throw GoogleOAuthError.invalidAuthorizationResponse
+            }
+            guard states.first?.value == state else { throw GoogleOAuthError.stateMismatch }
+            guard let code = codes.first?.value, !code.isEmpty else {
                 throw GoogleOAuthError.missingAuthorizationCode
             }
             try await GoogleOAuthTokenStore.shared.exchangeAuthorizationCode(code, verifier: verifier)

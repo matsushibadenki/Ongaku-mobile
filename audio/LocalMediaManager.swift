@@ -18,6 +18,7 @@ final class LocalMediaManager: @unchecked Sendable {
 
     private struct LocalFileCandidate: Sendable {
         let index: Int
+        let rootURL: URL
         let url: URL
         let relativePath: String
         let fileSize: Int64
@@ -35,6 +36,7 @@ final class LocalMediaManager: @unchecked Sendable {
         let trackNumber: Int?
         let discNumber: Int?
         let albumArtist: String?
+        var libraryID: UInt64? = nil
 
         func metadata(at url: URL) -> LocalTrackMetadata {
             LocalTrackMetadata(
@@ -116,6 +118,7 @@ final class LocalMediaManager: @unchecked Sendable {
                 )
                 candidates.append(LocalFileCandidate(
                     index: candidates.count,
+                    rootURL: root.url.standardizedFileURL,
                     url: fileURL,
                     relativePath: root.id + "/" + childPath,
                     fileSize: Int64(values.fileSize ?? -1),
@@ -131,8 +134,16 @@ final class LocalMediaManager: @unchecked Sendable {
         }
 
         let cachedByPath = Dictionary(
-            uniqueKeysWithValues: loadMetadataCache().map { ($0.relativePath, $0) }
+            loadMetadataCache().map { ($0.relativePath, $0) }, uniquingKeysWith: { _, latest in latest }
         )
+        // Older builds saved process-random IDs in the library snapshot. Reuse
+        // those IDs when the URL is known so playlists and favorites still match.
+        var legacyIDs: [URL: UInt64] = [:]
+        if cachedByPath.isEmpty || cachedByPath.values.contains(where: { $0.libraryID == nil }) {
+            for song in AppLibraryStore().loadCachedSystemLibrarySnapshot()?.songs ?? [] {
+                if let url = song.url { legacyIDs[url.standardizedFileURL] = song.id }
+            }
+        }
         var results: [(Int, LocalTrackMetadata)] = []
         var changedCandidates: [LocalFileCandidate] = []
 
@@ -187,7 +198,14 @@ final class LocalMediaManager: @unchecked Sendable {
 
         // Never overwrite a complete cache with the partial result of a cancelled scan.
         guard !Task.isCancelled else { return [] }
-        let sortedResults = results.sorted { $0.0 < $1.0 }
+        let sortedResults = results.sorted { $0.0 < $1.0 }.map { index, metadata in
+            var track = metadata
+            track.isInAlbumFolder = LocalAlbumFiles.albumDirectory(for: track.url) != candidates[index].rootURL
+            let path = candidates[index].relativePath
+            track.libraryID = cachedByPath[path]?.libraryID ?? legacyIDs[track.url.standardizedFileURL]
+                ?? SystemLibraryIndex.localSongID(path)
+            return (index, track)
+        }
         let metadataByIndex = Dictionary(uniqueKeysWithValues: sortedResults)
         let refreshedCache = candidates.compactMap { candidate -> CachedLocalTrack? in
             guard let metadata = metadataByIndex[candidate.index] else { return nil }
@@ -201,7 +219,7 @@ final class LocalMediaManager: @unchecked Sendable {
                 duration: metadata.duration,
                 trackNumber: metadata.trackNumber,
                 discNumber: metadata.discNumber,
-                albumArtist: metadata.albumArtist
+                albumArtist: metadata.albumArtist, libraryID: metadata.libraryID
             )
         }
         saveMetadataCache(refreshedCache)
@@ -218,7 +236,7 @@ final class LocalMediaManager: @unchecked Sendable {
                 artist: syncedValue(track.artist, placeholder: "Unknown Artist", from: synced.artist),
                 album: syncedValue(track.album, placeholder: ongakuDirectory.lastPathComponent, from: synced.album),
                 duration: track.duration, trackNumber: track.trackNumber, discNumber: track.discNumber,
-                albumArtist: track.albumArtist
+                albumArtist: track.albumArtist, libraryID: track.libraryID, isInAlbumFolder: track.isInAlbumFolder
             )
         } + GoogleDriveLibraryStore.shared.localTracks()
     }

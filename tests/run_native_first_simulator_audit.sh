@@ -8,7 +8,7 @@ if [[ "${2:-}" == "--destructive-stop" ]]; then
  audit_source=tests/DestructiveStopAuditApp.swift
 elif [[ "${2:-}" == "--foreground-recovery" ]]; then
  audit_source=tests/ForegroundRecoveryAuditApp.swift
-elif [[ "${2:-}" == "--track-progress" ]]; then
+elif [[ "${2:-}" == "--track-progress" || "${2:-}" == "--queue-restore" ]]; then
  audit_source=tests/TrackProgressAuditApp.swift
 elif [[ "${2:-}" == "--gain-integration" ]]; then
  audit_source=tests/GainIntegrationAuditApp.swift
@@ -63,7 +63,7 @@ audit_bundle=local.ongaku.native-first-audit
 if [[ "${2:-}" == "--destructive-stop" ]]; then audit_bundle=local.ongaku.stop-audit; fi
 if [[ "${2:-}" == "--foreground-recovery" ]]; then audit_bundle=local.ongaku.foreground-audit; fi
 xcrun simctl install "$audit_device" "$audit_dir/build/Build/Products/Debug-iphonesimulator/audio.app"
-if [[ "${2:-}" == "--track-progress" ]]; then audit_bundle=local.ongaku.track-progress-audit; fi
+if [[ "${2:-}" == "--track-progress" || "${2:-}" == "--queue-restore" ]]; then audit_bundle=local.ongaku.track-progress-audit; fi
 if [[ "${2:-}" == --gain-integration ]]; then audit_bundle=local.ongaku.gain-integration-audit; fi
 if [[ "${2:-}" == --startup-cost ]]; then audit_bundle=local.ongaku.startup-audit; fi
 audit_result=native-first-result.txt
@@ -71,7 +71,19 @@ if [[ "${2:-}" == --startup-cost ]]; then audit_result=startup-status.txt; fi
 if [[ "${2:-}" == --gain-integration ]]; then audit_result=gain-integration-result.txt; fi
 audit_container=$(xcrun simctl get_app_container "$audit_device" "$audit_bundle" data)
 rm -f "$audit_container/Documents/$audit_result"
-xcrun simctl launch --terminate-running-process "$audit_device" "$audit_bundle"
+if [[ "${2:-}" == --queue-restore ]]; then
+ xcrun simctl launch --terminate-running-process "$audit_device" "$audit_bundle" --seed-queue-restore
+ for ((i=0; i<60; i++)); do
+   if [[ -f "$audit_container/Documents/$audit_result" ]]; then break; fi
+   sleep 1
+ done
+ cat "$audit_container/Documents/$audit_result"
+ rg -q '^COMPLETE$' "$audit_container/Documents/$audit_result"
+ rm -f "$audit_container/Documents/$audit_result"
+ xcrun simctl launch --terminate-running-process "$audit_device" "$audit_bundle" --verify-queue-restore
+else
+ xcrun simctl launch --terminate-running-process "$audit_device" "$audit_bundle"
+fi
 audit_iterations=180
 if [[ "${2:-}" == --gain-integration ]]; then audit_iterations=900; fi
 for ((i=0; i<audit_iterations; i++)); do

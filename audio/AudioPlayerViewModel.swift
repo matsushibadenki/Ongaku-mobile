@@ -307,6 +307,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     /// Files in Documents/Ongaku are an app-owned source. Keep them separate
     /// from MediaPlayer snapshots so a later fast/detailed system refresh can
     /// never overwrite them.
+    private var hasScannedLocalLibrary = false
     private var localLibraryTracks: [LocalTrackMetadata] = []
 
     private var isPlaybackBusyForLibraryWork: Bool {
@@ -1733,8 +1734,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                 return
             }
 
-            self.applySystemLibrarySnapshot(fastSnapshot, restorePlayback: shouldRestorePlayback, isFinal: true)
-            self.persistCachedSystemLibrarySnapshot(fastSnapshot)
+            self.applySystemLibrarySnapshot(self.snapshotIncludingLocalLibrary(fastSnapshot), restorePlayback: shouldRestorePlayback, isFinal: true)
+            // The local scan below persists the combined index, including legacy file IDs.
             if self.systemLibraryFeedback == .working {
                 self.systemLibraryFeedback = .completed(fastSnapshot.songs.count)
             }
@@ -1747,8 +1748,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     }
 
     func scanLocalLibrary() {
-        guard !isScanningLocalLibrary else { return }
-        guard !isPlaybackBusyForLibraryWork,
+        guard !isScanningLocalLibrary, !isPlaybackBusyForLibraryWork,
               systemLibraryRefreshTask == nil else {
             scheduleDeferredLocalLibraryScan()
             return
@@ -1785,13 +1785,12 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             }
             guard !Task.isCancelled, self.localLibraryScanGeneration == generation else { return }
 
+            self.hasScannedLocalLibrary = true
             self.localLibraryTracks = localTracks
 
-            let baseSnapshot = SystemLibrarySnapshot(
-                songs: (self.deferredLibrarySnapshot?.songs ?? self.systemSongs).filter { $0.url == nil }
-            )
-            let mergedSnapshot = Self.mergedSystemLibrarySnapshot(base: baseSnapshot, with: localTracks)
-            self.applySystemLibrarySnapshot(mergedSnapshot, restorePlayback: false, isFinal: false)
+            let systemSongs = (self.deferredLibrarySnapshot?.songs ?? self.systemSongs).filter { $0.url == nil }
+            let mergedSnapshot = Self.mergedSystemLibrarySnapshot(systemSongs: systemSongs, with: localTracks)
+            self.applySystemLibrarySnapshot(mergedSnapshot, restorePlayback: true, isFinal: false)
             self.persistCachedSystemLibrarySnapshot(mergedSnapshot)
             if self.localLibraryFeedback == .working {
                 self.localLibraryFeedback = .completed(localTracks.count)
@@ -2319,6 +2318,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
         errorMessage = nil
         cancelLibraryWorkForPlayback(force: true)
+        pendingPlaybackSnapshot = nil
         // A user-selected track always wins over startup restoration. This
         // prevents a late library scan from replacing the active transition.
         shouldRestorePlaybackFromInitialLibrary = false
@@ -2667,7 +2667,7 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
 
     private func persistLibraryState() {
         let state = AppLibraryState(
-            playback: currentPlaybackSnapshot(),
+            playback: currentPlaybackSnapshot() ?? pendingPlaybackSnapshot,
             effectSettings: currentStoredEffectSettings(),
             headphoneSpatialSettings: headphoneSpatialSettings,
             upsamplingMode: upsamplingMode,
@@ -5171,9 +5171,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     @discardableResult
     private func resumePlaybackFromSnapshotIfPossible() -> Bool {
         guard let snapshot = currentPlaybackSnapshot() else { return false }
-        let queueSongs = snapshot.queueSongs(from: systemSongs)
-        guard queueSongs.indices.contains(snapshot.queueIndex) else { return false }
-        playSystemQueue(queueSongs, startAt: snapshot.queueIndex, title: snapshot.queueTitle)
+        guard let queue = snapshot.resolvedQueue(in: systemSongs) else { return false }
+        playSystemQueue(queue.songs, startAt: queue.index, title: snapshot.queueTitle)
         return true
     }
 
@@ -5183,12 +5182,9 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
             return true
         }
 
-        if let pending = pendingPlaybackSnapshot {
-            let queueSongs = pending.queueSongs(from: systemSongs)
-            if queueSongs.indices.contains(pending.queueIndex) {
-                playSystemQueue(queueSongs, startAt: pending.queueIndex, title: pending.queueTitle)
-                return true
-            }
+        if let pending = pendingPlaybackSnapshot, let queue = pending.resolvedQueue(in: systemSongs) {
+            playSystemQueue(queue.songs, startAt: queue.index, title: pending.queueTitle)
+            return true
         }
 
         if let selectedSystemSongID {
@@ -5248,13 +5244,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         guard !hasTrack, !isProcessing else { return }
         guard !systemSongs.isEmpty else { return }
 
-        let restoredQueue = snapshot.queueSongs(from: systemSongs)
-        guard !restoredQueue.isEmpty else {
-            pendingPlaybackSnapshot = nil
-            return
-        }
-
-        let restoredIndex = min(max(0, snapshot.queueIndex), restoredQueue.count - 1)
+        guard let (restoredQueue, restoredIndex) = snapshot.resolvedQueue(in: systemSongs) else { return }
+        guard hasScannedLocalLibrary || restoredQueue.count == snapshot.queueSongIDs.count else { return }
         let selectedSong = restoredQueue[restoredIndex]
         systemQueue = restoredQueue
         systemQueueIndex = restoredIndex
@@ -5978,13 +5969,17 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
     }
 
     nonisolated private static func mergedSystemLibrarySnapshot(
-        base: SystemLibrarySnapshot,
+        systemSongs: [SystemSong],
         with localTracks: [LocalTrackMetadata]
     ) -> SystemLibrarySnapshot {
-        var songs = base.songs
+        var songs = systemSongs
+        var usedIDs = Set(songs.map(\.id))
+        var seenURLs: Set<URL> = []
 
         for track in localTracks {
-            let localID = UInt64(bitPattern: Int64(track.url.path.hashValue)) | 0x8000000000000000
+            guard seenURLs.insert(track.url).inserted else { continue }
+            var localID = track.libraryID ?? SystemLibraryIndex.localSongID(track.url.absoluteString)
+            while !usedIDs.insert(localID).inserted { localID &+= 1 }
 
             let newSong = SystemSong(
                 id: localID,
@@ -6002,12 +5997,10 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
                     normalizeSearchText(track.artist),
                     normalizeSearchText(track.album)
                 ],
-                albumArtist: track.albumArtist
+                albumArtist: track.albumArtist, isInAlbumFolder: track.isInAlbumFolder
             )
 
-            if !songs.contains(where: { $0.id == localID }) {
-                songs.append(newSong)
-            }
+            songs.append(newSong)
         }
 
         return SystemLibrarySnapshot(songs: songs)
@@ -6018,21 +6011,19 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         restorePlayback: Bool,
         isFinal: Bool
     ) {
-        let effectiveSnapshot = snapshotIncludingLocalLibrary(snapshot)
-
         // Library publishing is intentionally independent from the audio
         // pipeline. Avoid a large array publish during an active transition or
         // render; apply the latest snapshot on the next idle tick instead.
         if isPlaybackBusyForLibraryWork
             && !(systemSongs.isEmpty && isApplicationActive && !isProcessing && !isPlaybackStarting) {
-            deferredLibrarySnapshot = effectiveSnapshot
+            deferredLibrarySnapshot = snapshot
             if isFinal {
                 isLibraryBootstrapInProgress = false
             }
             return
         }
 
-        applyLibrarySnapshotToPublishedState(effectiveSnapshot)
+        applyLibrarySnapshotToPublishedState(snapshot)
         if isFinal {
             isLibraryBootstrapInProgress = false
         }
@@ -6066,10 +6057,8 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         if localLibraryTracks.isEmpty, snapshot.songs.allSatisfy({ $0.url == nil }) {
             return snapshot
         }
-        let systemOnly = SystemLibrarySnapshot(
-            songs: snapshot.songs.filter { $0.url == nil }
-        )
-        return Self.mergedSystemLibrarySnapshot(base: systemOnly, with: localLibraryTracks)
+        let systemOnly = snapshot.songs.filter { $0.url == nil }
+        return Self.mergedSystemLibrarySnapshot(systemSongs: systemOnly, with: localLibraryTracks)
     }
 
     /// Stops nonessential library I/O as soon as audible playback begins.
@@ -6106,12 +6095,5 @@ final class AudioPlayerViewModel: NSObject, ObservableObject {
         isInitialLibraryLoading = false
         isScanningLocalLibrary = false
         libraryLoadingMessage = nil
-    }
-}
-
-private extension PlaybackSnapshot {
-    func queueSongs(from songs: [SystemSong]) -> [SystemSong] {
-        let songMap = Dictionary(uniqueKeysWithValues: songs.map { ($0.id, $0) })
-        return queueSongIDs.compactMap { songMap[$0] }
     }
 }

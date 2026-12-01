@@ -45,8 +45,9 @@ enum L10n { static func tr(_ key: String) -> String { key } }
         var other = a
         other = LocalTrackMetadata(url: root.appendingPathComponent("Other/10 B.mp3"), title: a.title,
             artist: a.artist, album: a.album, duration: a.duration, trackNumber: a.trackNumber, discNumber: a.discNumber)
-        precondition(SystemLibraryIndex(songs: compilation + [song(3, other)]).albums.count == 2)
-        print("PASS: separate folders with identical album titles remain separate")
+        let combined = SystemLibraryIndex(songs: compilation + [song(3, other)])
+        precondition(combined.albums.count == 1 && combined.albums[0].songCount == 3)
+        print("PASS: a matching performer and album remain grouped across folders")
 
         let disc1 = try await LocalMediaMetadataReader.read(root.appendingPathComponent("Untagged/CD1/10.wav"))
         let disc2 = try await LocalMediaMetadataReader.read(root.appendingPathComponent("Untagged/CD2/2.wav"))

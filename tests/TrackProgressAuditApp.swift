@@ -17,8 +17,23 @@ import MediaPlayer
             while !condition() && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
             try require(condition(), message)
         }
-        let vm = AudioPlayerViewModel()
         do {
+            if CommandLine.arguments.contains("--verify-queue-restore") {
+                let vm = AudioPlayerViewModel()
+                let saved = try JSONDecoder().decode(PlaybackSnapshot.self,
+                    from: Data(contentsOf: root.appendingPathComponent("queue-fixture.json")))
+                vm.scanLocalLibrary()
+                try await wait("saved local selection did not restore after relaunch") {
+                    vm.selectedSystemSongID == saved.selectedSongID && vm.supportsRealtimeEffects && vm.canGoToPreviousTrack
+                }
+                let queue = saved.resolvedQueue(in: vm.systemSongs)
+                try require(queue?.index == 1 && queue?.songs.count == 2, "wrong surviving queue")
+                try require(!vm.isPlaying, "restoration unexpectedly started playback")
+                log("PASS: relaunch and rescan restore the selected local track after an earlier file disappears")
+                log("COMPLETE")
+                return
+            }
+            let vm = AudioPlayerViewModel()
             let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
             let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44100 * 3)!
             pcm.frameLength = pcm.frameCapacity
@@ -26,11 +41,37 @@ import MediaPlayer
                 pcm.floatChannelData![channel][frame] = Float(sin(Double(frame) * 0.03)) * 0.001
             } }
             var songs: [SystemSong] = []
-            for index in 1...2 {
+            let seeding = CommandLine.arguments.contains("--seed-queue-restore")
+            for index in 1...(seeding ? 3 : 2) {
                 let url = root.appendingPathComponent("track-progress-\(index).caf")
                 do { let file = try AVAudioFile(forWriting: url, settings: format.settings); try file.write(from: pcm) }
                 songs.append(SystemSong(id: UInt64(index), title: "Audit \(index)", artist: "Audit", album: "Audit",
                     artistID: nil, albumID: nil, discNumber: nil, trackNumber: index, duration: 3, url: url))
+            }
+            if seeding {
+                let directory = LocalMediaManager.shared.libraryDirectoryURL
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                for song in songs {
+                    let destination = directory.appendingPathComponent(song.url!.lastPathComponent)
+                    if FileManager.default.fileExists(atPath: destination.path) {
+                        try FileManager.default.removeItem(at: destination)
+                    }
+                    try FileManager.default.copyItem(at: song.url!, to: destination)
+                }
+                let tracks = await LocalMediaManager.shared.scanLocalFiles()
+                    .filter { $0.url.lastPathComponent.hasPrefix("track-progress-") }
+                    .sorted { $0.url.path < $1.url.path }
+                let ids = tracks.compactMap(\.libraryID)
+                try require(Set(ids).count == 3, "missing managed IDs")
+                let saved = PlaybackSnapshot(selectedSongID: ids[2], queueSongIDs: ids,
+                                             queueIndex: 2, queueTitle: "Audit album")
+                var state = AppLibraryStore().loadState()
+                state.playback = saved
+                try AppLibraryStore().saveState(state)
+                try FileManager.default.removeItem(at: tracks[0].url)
+                try JSONEncoder().encode(saved).write(to: root.appendingPathComponent("queue-fixture.json"))
+                log("COMPLETE")
+                return
             }
             if vm.isAlbumRepeatEnabled { vm.toggleAlbumRepeat() }
             if vm.isSingleTrackRepeatEnabled { vm.toggleSingleTrackRepeat() }

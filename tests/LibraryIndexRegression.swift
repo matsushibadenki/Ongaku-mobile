@@ -25,6 +25,13 @@ struct LibraryIndexRegression {
         precondition(index.albums.contains { $0.id == UInt64.max })
         print("PASS: full-width Apple artist and album IDs remain visible")
 
+        let saved = PlaybackSnapshot(selectedSongID: 2, queueSongIDs: [90, 2, 1, 2], queueIndex: 3, queueTitle: nil)
+        let resolved = saved.resolvedQueue(in: tracks + [tracks[0]])
+        precondition(resolved?.songs.map(\.id) == [2, 1, 2] && resolved?.index == 2)
+        precondition(saved.resolvedQueue(in: [tracks[0]]) == nil)
+        precondition(SystemLibraryIndex.localSongID("managed/A/song.wav") == 11972515915343774197)
+        print("PASS: stable managed IDs, missing queue entries, repeated selections and duplicate library IDs")
+
         // Reproduce a cache whose song list survived but whose high-bit rows
         // were stripped by the old implementation.
         let damagedCache = CachedSystemLibrarySnapshot(songs: tracks, artists: [], albums: [])

@@ -11,6 +11,8 @@ import Foundation
         doOverlappingInvitations()
         doStoppedAdvertiser()
         doAcceptedTimeout()
+        precondition(DeviceSyncService.pairingDecisionTimeout >= 60)
+        precondition(DeviceSyncService.acceptedHandshakeTimeout < DeviceSyncService.pairingDecisionTimeout)
         precondition(DeviceSyncService.pairingDecisionTimeout < DeviceSyncService.invitationTimeout)
         precondition(DeviceSyncService.invitationTimeout < DeviceSyncService.connectionAttemptTimeout)
         print("PASS: iPhone decision, framework invitation and Mac UI deadlines have the same ordered policy")
